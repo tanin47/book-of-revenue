@@ -33,7 +33,7 @@ jobs:
       - uses: browser-actions/setup-chrome@v2
         id: setup-chrome
         with:
-          chrome-version: '157'
+          chrome-version: '159'
           install-chromedriver: true
       - uses: actions/setup-java@v4
         with:
