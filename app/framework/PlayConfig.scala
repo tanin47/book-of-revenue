@@ -27,6 +27,8 @@ class PlayConfig @Inject() (
   val BASE_URL: String = getString("app.baseUrl")
   val HTTPS_PORT: Option[String] = getOptString("https.port")
 
+  val ENCRYPTION_KEY: String = getString("app.encryptionKey")
+
   var HAS_VALID_SSL_CERT: Option[PlayConfig.HasValidCert] = None
 
   var IS_PUBLIC_DEMO: Boolean = getOptString("app.isPublicDemo").exists(_.toBoolean)

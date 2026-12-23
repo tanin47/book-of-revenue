@@ -1,8 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{StripeImporterJob, StripeImporterJobTable}
 import framework.{Instant, PlayConfig}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import slick.jdbc.JdbcProfile
 
 import javax.inject.{Inject, Singleton}
@@ -10,7 +11,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class StripeImporterJobService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import framework.PostgresProfile.api.*

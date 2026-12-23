@@ -8,6 +8,7 @@ import jooq.generated.stripe.tables.StripeAccount
 import jooq.generated.stripe.tables.StripeBalanceTransaction
 import jooq.generated.stripe.tables.StripeCharge
 import jooq.generated.stripe.tables.StripeCoupon
+import jooq.generated.stripe.tables.StripeCredential
 import jooq.generated.stripe.tables.StripeCreditBalanceTransaction
 import jooq.generated.stripe.tables.StripeCreditGrant
 import jooq.generated.stripe.tables.StripeCreditNote
@@ -34,6 +35,7 @@ import jooq.generated.stripe.tables.records.StripeAccountRecord
 import jooq.generated.stripe.tables.records.StripeBalanceTransactionRecord
 import jooq.generated.stripe.tables.records.StripeChargeRecord
 import jooq.generated.stripe.tables.records.StripeCouponRecord
+import jooq.generated.stripe.tables.records.StripeCredentialRecord
 import jooq.generated.stripe.tables.records.StripeCreditBalanceTransactionRecord
 import jooq.generated.stripe.tables.records.StripeCreditGrantRecord
 import jooq.generated.stripe.tables.records.StripeCreditNoteLineItemRecord
@@ -77,6 +79,7 @@ object Keys {
   val BALANCE_TRANSACTION_PKEY: UniqueKey[StripeBalanceTransactionRecord] = Internal.createUniqueKey(StripeBalanceTransaction.STRIPE_BALANCE_TRANSACTION, DSL.name("balance_transaction_pkey"), Array(StripeBalanceTransaction.STRIPE_BALANCE_TRANSACTION.ID).asInstanceOf[Array[TableField[StripeBalanceTransactionRecord, ?] ] ], true)
   val CHARGE_PKEY: UniqueKey[StripeChargeRecord] = Internal.createUniqueKey(StripeCharge.STRIPE_CHARGE, DSL.name("charge_pkey"), Array(StripeCharge.STRIPE_CHARGE.ID).asInstanceOf[Array[TableField[StripeChargeRecord, ?] ] ], true)
   val COUPON_PKEY: UniqueKey[StripeCouponRecord] = Internal.createUniqueKey(StripeCoupon.STRIPE_COUPON, DSL.name("coupon_pkey"), Array(StripeCoupon.STRIPE_COUPON.ID).asInstanceOf[Array[TableField[StripeCouponRecord, ?] ] ], true)
+  val CREDENTIAL_PKEY: UniqueKey[StripeCredentialRecord] = Internal.createUniqueKey(StripeCredential.STRIPE_CREDENTIAL, DSL.name("credential_pkey"), Array(StripeCredential.STRIPE_CREDENTIAL.STRIPE_ACCOUNT_ID, StripeCredential.STRIPE_CREDENTIAL.LIVE_MODE).asInstanceOf[Array[TableField[StripeCredentialRecord, ?] ] ], true)
   val CREDIT_BALANCE_TRANSACTION_PKEY: UniqueKey[StripeCreditBalanceTransactionRecord] = Internal.createUniqueKey(StripeCreditBalanceTransaction.STRIPE_CREDIT_BALANCE_TRANSACTION, DSL.name("credit_balance_transaction_pkey"), Array(StripeCreditBalanceTransaction.STRIPE_CREDIT_BALANCE_TRANSACTION.ID).asInstanceOf[Array[TableField[StripeCreditBalanceTransactionRecord, ?] ] ], true)
   val CREDIT_GRANT_PKEY: UniqueKey[StripeCreditGrantRecord] = Internal.createUniqueKey(StripeCreditGrant.STRIPE_CREDIT_GRANT, DSL.name("credit_grant_pkey"), Array(StripeCreditGrant.STRIPE_CREDIT_GRANT.ID).asInstanceOf[Array[TableField[StripeCreditGrantRecord, ?] ] ], true)
   val CREDIT_NOTE_PKEY: UniqueKey[StripeCreditNoteRecord] = Internal.createUniqueKey(StripeCreditNote.STRIPE_CREDIT_NOTE, DSL.name("credit_note_pkey"), Array(StripeCreditNote.STRIPE_CREDIT_NOTE.ID).asInstanceOf[Array[TableField[StripeCreditNoteRecord, ?] ] ], true)

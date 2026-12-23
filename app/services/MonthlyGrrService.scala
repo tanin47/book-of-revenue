@@ -1,5 +1,6 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.models.JournalEntry.AccountCategory
 import database.services.JournalEntryService
@@ -13,7 +14,7 @@ import org.jooq.impl.DSL.*
 import org.jooq.scalaextensions.Conversions.*
 import org.jooq.types.YearToMonth
 import org.jooq.{CommonTableExpression, OrderField, SortOrder}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.{GetResult, JdbcProfile}
@@ -90,7 +91,7 @@ object MonthlyGrrService {
 
 @Singleton
 class MonthlyGrrService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import MonthlyGrrService.*
   import framework.PostgresProfile.api.*

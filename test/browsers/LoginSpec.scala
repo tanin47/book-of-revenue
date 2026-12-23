@@ -12,7 +12,7 @@ class LoginSpec extends Base {
     val user = makeUser(password = "1234")
     go(routes.AuthController.login(Some("/")).url)
 
-    fill(tid("email"), user.username)
+    fill(tid("email"), user.username.get)
     fill(tid("password"), "1234")
     click(tid("submit-button"))
 
@@ -25,7 +25,7 @@ class LoginSpec extends Base {
     val user = makeUser(email = "test@test.com", password = "1234")
     go(routes.AuthController.login(Some("/")).url)
 
-    fill(tid("email"), user.username)
+    fill(tid("email"), user.username.get)
     fill(tid("password"), "12346")
     click(tid("submit-button"))
     waitUntil { elem(tid("submit-button")).getDomProperty("disabled") != "true" }

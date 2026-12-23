@@ -1,6 +1,6 @@
 package database.services
 
-import database.models.{Http01ChallengeEntry, Http01ChallengeEntryTable}
+import database.models.main.{Http01ChallengeEntry, Http01ChallengeEntryTable}
 import framework.{BaseDbService, Instant}
 import play.api.db.slick.DatabaseConfigProvider
 import slick.lifted.TableQuery

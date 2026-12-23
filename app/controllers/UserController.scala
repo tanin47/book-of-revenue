@@ -1,6 +1,6 @@
 package controllers
 
-import database.models.User
+import database.models.main.User
 import database.services.UserService
 import framework.*
 import givers.form.Form

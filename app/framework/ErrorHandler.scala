@@ -2,7 +2,6 @@ package framework
 
 import com.google.inject.{Inject, Provider, Singleton}
 import controllers.routes
-import database.services.TrackedExceptionService
 import givers.form.ValidationException
 import play.api.http.DefaultHttpErrorHandler
 import play.api.i18n.{Lang, MessagesApi}
@@ -18,6 +17,8 @@ import scala.concurrent.Future
 class AuthenticationRequiredException extends Exception
 
 class StripeAccountSelectionRequiredException extends Exception
+
+class CustomerDatabaseUnavailableException extends Exception
 
 class UnauthorizedException extends Exception
 
@@ -36,8 +37,7 @@ class ErrorHandler @Inject() (
   config: Configuration,
   sourceMapper: OptionalSourceMapper,
   router: Provider[Router],
-  messagesApi: MessagesApi,
-  trackedExceptionService: TrackedExceptionService
+  messagesApi: MessagesApi
 ) extends DefaultHttpErrorHandler(env, config, sourceMapper, router) {
 
   val logger: Logger = Logger(this.getClass)
@@ -59,16 +59,14 @@ class ErrorHandler @Inject() (
     exception match {
       case e: AuthenticationRequiredException => logMundaneException(e)
       case e: StripeAccountSelectionRequiredException => logMundaneException(e)
-      case e: ValidationException             =>
-        logMundaneException(e)
-        val _ = trackedExceptionService.create(e)
+      case e: ValidationException             => logMundaneException(e)
+      case e: CustomerDatabaseUnavailableException => logMundaneException(e)
       case e: RedirectException               => logMundaneException(e)
       case e: UnauthorizedException           => logMundaneException(e)
       case e: NotFoundException               => logMundaneException(e)
       case _: EarlyExitException              =>
       case e                                  =>
         logger.warn(s"${request.method} ${request.uri} (${request.id}): An unknown error was thrown.", e)
-        val _ = trackedExceptionService.create(e)
     }
 
     exception match {
@@ -76,6 +74,13 @@ class ErrorHandler @Inject() (
       case _: NoSuchElementException => Future(Results.NotFound(views.html.static.notFound()))
       case _: NotFoundException      => Future(Results.NotFound(views.html.static.notFound()))
       case r: RedirectException      => Future(Results.Redirect(r.path))
+      case _: CustomerDatabaseUnavailableException =>
+        val message = messagesApi.apply("validation.customerDatabaseUnavailable")(Lang("en"))
+        if (isAjax) {
+          Future(Results.BadRequest(Json.obj("errors" -> Seq(message))))
+        } else {
+          Future(Results.ServiceUnavailable(message))
+        }
       case _: UnauthorizedException  =>
         if (isAjax) {
           Future(

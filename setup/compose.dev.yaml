@@ -1,0 +1,15 @@
+name: bor-dev
+
+services:
+  postgres:
+    image: postgres:18.4
+    environment:
+      - POSTGRES_PASSWORD=dev
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db.sql:/docker-entrypoint-initdb.d/db.sql:ro
+    ports:
+      - 127.0.0.1:5432:5432
+
+volumes:
+  pgdata:

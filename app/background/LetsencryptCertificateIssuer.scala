@@ -1,12 +1,12 @@
 package background
 
-import database.services.{FileService, Http01ChallengeEntryService, TrackedExceptionService}
+import database.services.{FileService, Http01ChallengeEntryService}
 import framework.Helpers.await
 import framework.PlayConfig
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
 import org.bouncycastle.openssl.jcajce.{JcaPEMKeyConverter, JcaPEMWriter}
 import org.bouncycastle.openssl.{PEMKeyPair, PEMParser}
-import org.jobrunr.jobs.lambdas.JobRequest
+import org.jobrunr.jobs.lambdas.{JobRequest, JobRequestHandler}
 import org.shredzone.acme4j.challenge.Http01Challenge
 import org.shredzone.acme4j.util.KeyPairUtils
 import org.shredzone.acme4j.{AccountBuilder, Authorization, Session, Status}
@@ -48,14 +48,13 @@ object LetsencryptCertificateIssuer {
 class LetsencryptCertificateIssuer @Inject() (
   fileService: FileService,
   http01ChallengeEntryService: Http01ChallengeEntryService,
-  trackedExceptionService: TrackedExceptionService,
   config: PlayConfig,
   app: Application
-)(implicit ec: ExecutionContext) extends BaseJobRequestHandler[LetsencryptCertificateIssuerRequest](trackedExceptionService) {
+)(implicit ec: ExecutionContext) extends JobRequestHandler[LetsencryptCertificateIssuerRequest] {
   import LetsencryptCertificateIssuer.*
   private val logger = Logger(getClass)
 
-  def run2(req: LetsencryptCertificateIssuerRequest): Unit = {
+  override def run(req: LetsencryptCertificateIssuerRequest): Unit = {
     if (config.HTTPS_PORT.isEmpty || config.HTTPS_PORT.contains("disabled")) {
       logger.info("HTTPS is disabled, skipping certificate issuance")
       return

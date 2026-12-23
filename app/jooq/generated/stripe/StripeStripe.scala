@@ -12,6 +12,7 @@ import jooq.generated.stripe.tables.StripeAccount
 import jooq.generated.stripe.tables.StripeBalanceTransaction
 import jooq.generated.stripe.tables.StripeCharge
 import jooq.generated.stripe.tables.StripeCoupon
+import jooq.generated.stripe.tables.StripeCredential
 import jooq.generated.stripe.tables.StripeCreditBalanceTransaction
 import jooq.generated.stripe.tables.StripeCreditGrant
 import jooq.generated.stripe.tables.StripeCreditNote
@@ -82,6 +83,11 @@ class StripeStripe extends SchemaImpl(DSL.name("stripe"), DefaultCatalog.DEFAULT
    * The table <code>stripe.coupon</code>.
    */
   def STRIPE_COUPON = StripeCoupon.STRIPE_COUPON
+
+  /**
+   * The table <code>stripe.credential</code>.
+   */
+  def STRIPE_CREDENTIAL = StripeCredential.STRIPE_CREDENTIAL
 
   /**
    * The table <code>stripe.credit_balance_transaction</code>.
@@ -245,6 +251,7 @@ class StripeStripe extends SchemaImpl(DSL.name("stripe"), DefaultCatalog.DEFAULT
     StripeBalanceTransaction.STRIPE_BALANCE_TRANSACTION,
     StripeCharge.STRIPE_CHARGE,
     StripeCoupon.STRIPE_COUPON,
+    StripeCredential.STRIPE_CREDENTIAL,
     StripeCreditBalanceTransaction.STRIPE_CREDIT_BALANCE_TRANSACTION,
     StripeCreditGrant.STRIPE_CREDIT_GRANT,
     StripeCreditNote.STRIPE_CREDIT_NOTE,

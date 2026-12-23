@@ -1,8 +1,8 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{StripeInvoiceLineItemTax, StripeInvoiceLineItemTaxTable}
 import framework.{BaseDbService, PlayConfig}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -21,7 +21,7 @@ object InvoiceLineItemTaxService {
 
 @Singleton
 class InvoiceLineItemTaxService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

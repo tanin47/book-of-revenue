@@ -26,8 +26,8 @@ class StorageProviderProvider @Inject() (
     val dbConfig = new HikariConfig()
     dbConfig.setDataSource({
       val d = new slick.jdbc.DatabaseUrlDataSource()
-      d.setDriverClassName(config.get[String]("slick.dbs.default.db.properties.driver"))
-      d.setUrl(config.get[String]("slick.dbs.default.db.properties.url"))
+      d.setDriverClassName(config.get[String]("slick.dbs.main.db.properties.driver"))
+      d.setUrl(config.get[String]("slick.dbs.main.db.properties.url"))
       d.setDeregisterDriver(true)
       d
     })

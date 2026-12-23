@@ -3,6 +3,7 @@ Development guide
 
 Requirements:
 * Java/JDK 25 
+* Docker
 * [SBT](https://www.scala-sbt.org/) >= 1.11
 
 [SDKMAN](https://sdkman.io/) is recommended for managing JDK and SBT
@@ -10,12 +11,15 @@ Requirements:
 Run locally
 -------------
 
-1. Set up a local Postgres instance that is compatible with the below Postgres URLs:
+1. Run `./setup/start_postgres.sh` to start Postgres in Docker. It creates the databases on the first start:
   * `postgres://bor_dev_user:dev@localhost:5432/bor_dev` for development
-  * `postgres://bor_test_user:test@localhost:5432/bor_test` for test
+  * `postgres://bor_dev_user:dev@localhost:5432/bor_test` for test
+  * It runs in the foreground. Press Ctrl+C to stop it. The data is kept.
+  * To delete the data, run `docker compose -f setup/compose.dev.yaml down -v`
 2. Run `npm install`
 3. Run `npm run hmr` to start the frontend hot-reload compilation server
 4. Run `sbt run` to run the web server
+  * With an empty database, run `CI=true sbt run` instead, so that `app/jooq` isn't regenerated before the tables exist
 5. Visit `http://localhost:9000`
 
 When running locally, the background jobs are not running. 

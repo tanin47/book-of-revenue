@@ -170,6 +170,11 @@ Deploy the docker image: `tanin47/book-of-revenue:<VERSION>` (see Releases for t
 * `APP_DOMAIN`: the domain name of your BOR instance e.g. `test.bookofrevenue.com`
 * `COOKIE_SECRET_KEY`: any random string that is at least 32 characters long. This is used as the encryption key for the cookies
 
+The following environment variables are optional:
+
+* `MAIN_DATABASE_URL`: a separate Postgres database for users, organizations, and the job queue. It defaults to `DATABASE_URL`, where the tables are stored in the `main` schema. Set it before the first start because existing data isn't moved.
+* `ENCRYPTION_KEY`: any random string that is at least 32 characters long. It encrypts the Stripe API keys and the passwords of additional database servers. It defaults to `COOKIE_SECRET_KEY`. Changing it makes the stored keys unreadable, and they will need to be added again.
+
 __<u>Let BOR manage its own Postgres on persistent disk</u>__
 
 1. SSH into your machine

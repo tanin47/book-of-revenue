@@ -1,9 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{RichStripeDiscount, StripeDiscount, StripeDiscountTable}
 import framework.{BaseDbService, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -19,7 +19,7 @@ object DiscountService {
 
 @Singleton
 class DiscountService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   couponService: CouponService,
 )(implicit ec: ExecutionContext) extends BaseDbService {

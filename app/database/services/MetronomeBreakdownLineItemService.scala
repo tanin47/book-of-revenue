@@ -1,15 +1,15 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.metronome.{MetronomeBreakdownLineItem, MetronomeBreakdownLineItemTable}
 import framework.{BaseDbService, Instant}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class MetronomeBreakdownLineItemService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 
   import framework.PostgresProfile.api.*

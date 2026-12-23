@@ -1,8 +1,8 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{StripeCreditNoteRefund, StripeCreditNoteRefundTable}
 import framework.{BaseDbService, PlayConfig}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -22,7 +22,7 @@ object CreditNoteRefundService {
 
 @Singleton
 class CreditNoteRefundService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

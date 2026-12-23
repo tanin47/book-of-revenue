@@ -1,12 +1,13 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.services.JournalEntryService.getMappedJournalEntries
 import framework.Jooq.*
 import framework.{Instant, Jsonable}
 import org.jooq.impl.DSL.*
 import org.jooq.scalaextensions.Conversions.*
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.JdbcProfile
@@ -30,7 +31,7 @@ object MonthlyArpaChartService {
 
 @Singleton
 class MonthlyArpaChartService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import MonthlyArpaChartService.*
   import framework.PostgresProfile.api.*

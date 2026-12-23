@@ -1,11 +1,12 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.models.JournalEntry.AccountCategory
 import database.services.JournalEntryService.{ColumnType, SortDirection, getMappedJournalEntries, getValue}
 import framework.Helpers.{escapeCsv, formatCsvValue}
 import framework.{Instant, Jsonable, PeriodColumn, PlayConfig}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.*
 import process.Helpers.{generatePeriods, getNextAccountingPeriod}
 import slick.jdbc.{GetResult, JdbcProfile, SQLActionBuilder}
@@ -81,7 +82,7 @@ object RevenueWaterfallService {
 }
 
 class RevenueWaterfallService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import RevenueWaterfallService.*

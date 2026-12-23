@@ -1,8 +1,8 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.{ExportedFile, ExportedFileTable}
 import framework.{BaseDbService, Instant}
-import play.api.db.slick.DatabaseConfigProvider
 import slick.lifted.TableQuery
 
 import java.io.File
@@ -11,7 +11,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class ExportedFileService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider
+  val dbConfigProvider: CustomerDatabaseConfigProvider
 )(implicit ec: ExecutionContext)
     extends BaseDbService {
 

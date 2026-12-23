@@ -27,4 +27,11 @@ class DownScriptSpec extends Base {
     val evo = app.injector.instanceOf[DefaultEvolutionsApi]
     evo.applyFor("default")
   }
+
+  it("runs up and down script to ensure they are both valid for main") {
+    val dbApi = app.injector.instanceOf[DBApi]
+    Evolutions.cleanupEvolutions(dbApi.database("main"), metaTable = "play_evolutions_main")
+    val evo = app.injector.instanceOf[DefaultEvolutionsApi]
+    evo.applyFor("main", metaTable = "play_evolutions_main")
+  }
 }

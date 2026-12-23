@@ -1,13 +1,12 @@
 package background
 
+import customer.CustomerServices
 import database.models.metronome.MetronomeInvoice.BillingProviderType
 import database.models.{JournalEntry, Transaction}
 import database.services.*
 import framework.Helpers.await
 import framework.Instant
-import org.jobrunr.jobs.lambdas.JobRequest
-import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.{Environment, Logger, Mode, Play}
+import play.api.Logger
 import process.*
 import process.Helpers.formatAmount
 import services.ExchangeRateService
@@ -16,8 +15,10 @@ import slick.dbio.DBIO
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
-case class ProcessTransactionWorkerRequest() extends JobRequest {
-  def getJobRequestHandler(): Class[ProcessTransactionWorker] = classOf[ProcessTransactionWorker]
+case class ProcessTransactionWorkerRequest(var organizationId: String = "") extends CustomerJobRequest {
+  def this() = this("")
+
+  def runWith(services: CustomerServices): Unit = services.get[ProcessTransactionWorker].run(this)
 }
 
 
@@ -35,11 +36,7 @@ object ProcessTransactionWorker {
   )
 
   def main(args: Array[String]): Unit = {
-    val app = GuiceApplicationBuilder(Environment.simple(mode = Mode.Dev)).build()
-
-    Play.start(app)
-    val handler = app.injector.instanceOf[ProcessTransactionWorker]
-    handler.run(ProcessTransactionWorkerRequest())
+    CustomerJobRunner.runForDev(ProcessTransactionWorkerRequest())
   }
 }
 

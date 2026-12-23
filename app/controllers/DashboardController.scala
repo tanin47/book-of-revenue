@@ -264,24 +264,6 @@ object DashboardController {
 
 @Singleton
 class DashboardController @Inject() (
-  debitsAndCreditsService: DebitsAndCreditsService,
-  exportedFileService: ExportedFileService,
-  arAgingService: ArAgingService,
-  revenueWaterfallService: RevenueWaterfallService,
-  customerService: CustomerService,
-  transactionService: TransactionService,
-  incomeStatementService: IncomeStatementService,
-  balanceSheetService: BalanceSheetService,
-  netRevenueService: NetRevenueService,
-  activeCustomerChartService: ActiveCustomerChartService,
-  monthlyArpaChartService: MonthlyArpaChartService,
-  monthlyNrrService: MonthlyNrrService,
-  monthlyGrrService: MonthlyGrrService,
-  arAgingChartService: ArAgingChartService,
-  contractualLiabilityService: ContractualLiabilityService,
-  accountChangeByEventService: AccountChangeByEventService,
-  invoiceLineItemService: InvoiceLineItemService,
-  processTransactionWorker: ProcessTransactionWorker,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext)
     extends BaseController(cc) {
@@ -293,7 +275,7 @@ class DashboardController @Inject() (
 
   def viewTransaction(transactionId: String): play.api.mvc.Action[AnyContent] = authenticated() { implicit req =>
     for {
-      transaction <- transactionService.getRichById(req.stripeAccountId, req.liveMode, transactionId).map(_.get)
+      transaction <- req.customer.transactionService.getRichById(req.stripeAccountId, req.liveMode, transactionId).map(_.get)
     } yield {
       Ok(views.html.dashboard.viewTransaction(transaction))
     }
@@ -301,7 +283,7 @@ class DashboardController @Inject() (
 
   def viewLineItem(lineItemId: String): play.api.mvc.Action[AnyContent] = authenticated() { implicit req =>
     for {
-      lineItem <- invoiceLineItemService.getById(lineItemId).map(_.get)
+      lineItem <- req.customer.invoiceLineItemService.getById(lineItemId).map(_.get)
     } yield {
       Redirect(Seq(
         routes.DashboardController.viewTransaction(lineItem.invoiceId),
@@ -314,7 +296,7 @@ class DashboardController @Inject() (
     val data = LOAD_TRANSACTION_DETAIL_FORM.bindFromRequest().get
 
     for {
-      transaction <- transactionService.getRichById(req.stripeAccountId, req.liveMode, data.transactionId).map(_.get)
+      transaction <- req.customer.transactionService.getRichById(req.stripeAccountId, req.liveMode, data.transactionId).map(_.get)
     } yield {
       Ok(Json.obj(
         "detail" -> TransactionDetail(transaction).toJson(),
@@ -331,8 +313,8 @@ class DashboardController @Inject() (
     val data = LOAD_REVENUE_WATERFALL_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- revenueWaterfallService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- revenueWaterfallService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.revenueWaterfallService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.revenueWaterfallService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -354,8 +336,8 @@ class DashboardController @Inject() (
 
     val tmpFile = java.io.File.createTempFile(s"revenue-waterfall-", ".csv")
     for {
-      _ <- revenueWaterfallService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
-      exportedFile <- exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-revenue-waterfall.csv", tmpFile.getAbsolutePath)
+      _ <- req.customer.revenueWaterfallService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
+      exportedFile <- req.customer.exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-revenue-waterfall.csv", tmpFile.getAbsolutePath)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -369,8 +351,8 @@ class DashboardController @Inject() (
     val data = LOAD_AR_AGING_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- arAgingService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- arAgingService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.arAgingService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.arAgingService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -392,8 +374,8 @@ class DashboardController @Inject() (
 
     val tmpFile = java.io.File.createTempFile("ar-aging", ".csv")
     for {
-      _ <- arAgingService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
-      exportedFile <- exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-ar-aging.csv", tmpFile.getAbsolutePath)
+      _ <- req.customer.arAgingService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
+      exportedFile <- req.customer.exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-ar-aging.csv", tmpFile.getAbsolutePath)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -407,8 +389,8 @@ class DashboardController @Inject() (
     val data = LOAD_INCOME_STATEMENT_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- incomeStatementService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- incomeStatementService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.incomeStatementService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.incomeStatementService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -430,8 +412,8 @@ class DashboardController @Inject() (
 
     val tmpFile = java.io.File.createTempFile("income-statement", ".csv")
     for {
-      _ <- incomeStatementService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
-      exportedFile <- exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-income-statement.csv", tmpFile.getAbsolutePath)
+      _ <- req.customer.incomeStatementService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
+      exportedFile <- req.customer.exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-income-statement.csv", tmpFile.getAbsolutePath)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -445,8 +427,8 @@ class DashboardController @Inject() (
     val data = LOAD_BALANCE_SHEET_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- balanceSheetService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- balanceSheetService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.balanceSheetService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.balanceSheetService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -468,8 +450,8 @@ class DashboardController @Inject() (
 
     val tmpFile = java.io.File.createTempFile("balance-sheet", ".csv")
     for {
-      _ <- balanceSheetService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
-      exportedFile <- exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-balance-sheet.csv", tmpFile.getAbsolutePath)
+      _ <- req.customer.balanceSheetService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
+      exportedFile <- req.customer.exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-balance-sheet.csv", tmpFile.getAbsolutePath)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -483,8 +465,8 @@ class DashboardController @Inject() (
     val data = LOAD_DEBITS_AND_CREDITS_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- debitsAndCreditsService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- debitsAndCreditsService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.debitsAndCreditsService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.debitsAndCreditsService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -506,8 +488,8 @@ class DashboardController @Inject() (
 
     val tmpFile = java.io.File.createTempFile("debits-and-credits-", ".csv")
     for {
-      _ <- debitsAndCreditsService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
-      exportedFile <- exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-debits-and-credits.csv", tmpFile.getAbsolutePath)
+      _ <- req.customer.debitsAndCreditsService.exportToCsv(req.stripeAccountId, req.liveMode, data.params, tmpFile)
+      exportedFile <- req.customer.exportedFileService.create(s"${req.stripeAccountId}-${if (req.liveMode) { "live" } else { "test" }}-debits-and-credits.csv", tmpFile.getAbsolutePath)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -517,7 +499,7 @@ class DashboardController @Inject() (
     val data = LOAD_ACCOUNT_SUMMARY_FORM.bindFromRequest().get
 
     for {
-      entries <- debitsAndCreditsService.getAccountSummary(req.stripeAccountId, req.liveMode, data.transactionId, data.lineItemId)
+      entries <- req.customer.debitsAndCreditsService.getAccountSummary(req.stripeAccountId, req.liveMode, data.transactionId, data.lineItemId)
     } yield {
       Ok(Json.obj(
         "entries" -> entries.map(_.toJson())
@@ -529,9 +511,9 @@ class DashboardController @Inject() (
     val data = LOAD_LINE_ITEMS_FORM.bindFromRequest().get
 
     for {
-      transaction <- transactionService.getById(req.stripeAccountId, req.liveMode, data.transactionId.get).map(_.get)
+      transaction <- req.customer.transactionService.getById(req.stripeAccountId, req.liveMode, data.transactionId.get).map(_.get)
       lineItems <- if (transaction.tpe == Transaction.Type.Invoice) {
-        invoiceLineItemService.getByInvoice(transaction.id)
+        req.customer.invoiceLineItemService.getByInvoice(transaction.id)
       } else {
         Future(Seq.empty)
       }
@@ -545,26 +527,26 @@ class DashboardController @Inject() (
   def loadOverview(): play.api.mvc.Action[JsValue] = authenticated(parse.json) { implicit req =>
     val data = LOAD_OVERVIEW_FORM.bindFromRequest().get
 
-    val netRevenue = netRevenueService.getDataPoints(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
-    val activeCustomers = activeCustomerChartService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
-    val monthlyArpa = monthlyArpaChartService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
-    val monthlyNrr = monthlyNrrService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
-    val monthlyGrr = monthlyGrrService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
-    val deferredRevenue = contractualLiabilityService.get(
+    val netRevenue = req.customer.netRevenueService.getDataPoints(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
+    val activeCustomers = req.customer.activeCustomerChartService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
+    val monthlyArpa = req.customer.monthlyArpaChartService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
+    val monthlyNrr = req.customer.monthlyNrrService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
+    val monthlyGrr = req.customer.monthlyGrrService.get(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd)
+    val deferredRevenue = req.customer.contractualLiabilityService.get(
       req.stripeAccountId, req.liveMode, Seq(JournalEntry.Account.DeferredRevenue), data.periodStart, data.periodEnd, data.currency)
-    val deferredRevenueChanges = contractualLiabilityService.getChange(
+    val deferredRevenueChanges = req.customer.contractualLiabilityService.getChange(
       req.stripeAccountId, req.liveMode, Seq(JournalEntry.Account.DeferredRevenue), data.periodStart, data.periodEnd, data.currency)
 
     val otherContractualLiabilityAccounts = JournalEntry.Account.values.filter { a =>
       a != JournalEntry.Account.DeferredRevenue && a.getAccountCategory() == JournalEntry.AccountCategory.ContractLiability
     }.toList
-    val otherContractualLiabilities = contractualLiabilityService.get(
+    val otherContractualLiabilities = req.customer.contractualLiabilityService.get(
       req.stripeAccountId, req.liveMode, otherContractualLiabilityAccounts, data.periodStart, data.periodEnd, data.currency)
-    val otherContractualLiabilityChanges = contractualLiabilityService.getChange(
+    val otherContractualLiabilityChanges = req.customer.contractualLiabilityService.getChange(
       req.stripeAccountId, req.liveMode, otherContractualLiabilityAccounts, data.periodStart, data.periodEnd, data.currency)
 
-    val arAging = arAgingChartService.get(req.stripeAccountId, req.liveMode, data.currency, toMonthEnd(data.periodEnd))
-    val directCashFlow = accountChangeByEventService.getChangesByMonth(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd, JournalEntry.Account.Cash)
+    val arAging = req.customer.arAgingChartService.get(req.stripeAccountId, req.liveMode, data.currency, toMonthEnd(data.periodEnd))
+    val directCashFlow = req.customer.accountChangeByEventService.getChangesByMonth(req.stripeAccountId, req.liveMode, data.currency, data.periodStart, data.periodEnd, JournalEntry.Account.Cash)
 
     for {
       netRevenue <- netRevenue
@@ -597,7 +579,7 @@ class DashboardController @Inject() (
 
   def loadAccounts(): play.api.mvc.Action[JsValue] = authenticated(parse.json) { implicit req =>
     for {
-      accounts <- debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
+      accounts <- req.customer.debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
     } yield {
       Ok(Json.obj(
         "accounts" -> accounts,
@@ -613,7 +595,7 @@ class DashboardController @Inject() (
       JournalEntry.AccountCategory.Expense,
     )
     for {
-      accounts <- debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
+      accounts <- req.customer.debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
     } yield {
       Ok(Json.obj(
         "accounts" -> accounts.filter { a => incomeStatementCategories.contains(JournalEntry.Account.valueOf(a).getAccountCategory()) },
@@ -629,7 +611,7 @@ class DashboardController @Inject() (
       JournalEntry.AccountCategory.StatutoryLiability,
     )
     for {
-      accounts <- debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
+      accounts <- req.customer.debitsAndCreditsService.getAllAccounts(req.stripeAccountId, req.liveMode)
     } yield {
       Ok(Json.obj(
         "accounts" -> accounts.filter { a => balanceSheetCategories.contains(JournalEntry.Account.valueOf(a).getAccountCategory()) },
@@ -640,10 +622,10 @@ class DashboardController @Inject() (
   def reprocessTransaction(): play.api.mvc.Action[JsValue] = authenticated(parse.json) { implicit req =>
     val data = REPROCESS_TRANSACTION_FORM.bindFromRequest().get
     for {
-      transaction <- transactionService.getById(req.stripeAccountId, req.liveMode, data.transactionId).map(_.get)
+      transaction <- req.customer.transactionService.getById(req.stripeAccountId, req.liveMode, data.transactionId).map(_.get)
     } yield {
-      processTransactionWorker.makeProcessTransaction(transaction).foreach { processTransaction =>
-        processTransactionWorker.generateJournalEntries(processTransaction, true)
+      req.customer.processTransactionWorker.makeProcessTransaction(transaction).foreach { processTransaction =>
+        req.customer.processTransactionWorker.generateJournalEntries(processTransaction, true)
       }
       Ok(Json.obj())
     }

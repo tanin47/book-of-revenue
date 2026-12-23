@@ -1,6 +1,6 @@
 package database.services
 
-import database.models.{File, FileTable}
+import database.models.main.{File, FileTable}
 import framework.BaseDbService
 import org.postgresql.util.PSQLException
 import play.api.db.slick.DatabaseConfigProvider

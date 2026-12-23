@@ -1,16 +1,16 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.Transaction.Source
 import database.models.metronome.{MetronomeDraftInvoice, MetronomeDraftInvoiceTable, RichMetronomeDraftInvoice}
 import framework.{BaseDbService, Instant}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class MetronomeDraftInvoiceService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   metronomeDraftLineItemService: MetronomeDraftLineItemService,
   metronomeBreakdownDraftInvoiceService: MetronomeBreakdownDraftInvoiceService,
   stripeAccountService: StripeAccountService
@@ -80,7 +80,7 @@ class MetronomeDraftInvoiceService @Inject() (
   def getAllTransactionSources(): Future[Seq[Source]] = {
     for {
       maxSnapshotTime <- getMaxSnapshotTime()
-      stripeAccount <- stripeAccountService.getAll().map(_.head)
+      stripeAccount <- stripeAccountService.getAll().map(_.headOption)
       sources <- db.run {
         sql"""
           SELECT
@@ -90,7 +90,7 @@ class MetronomeDraftInvoiceService @Inject() (
           LEFT JOIN stripe.invoice si ON si.id = i.billing_provider_invoice_id
           WHERE si.id IS NULL
         """.as[(String, Boolean, Option[String])]
-      }.map(_.map { case (id, liveMode, customerId) => Source(id, stripeAccount.id, liveMode, customerId) })
+      }.map(_.flatMap { case (id, liveMode, customerId) => stripeAccount.map { a => Source(id, a.id, liveMode, customerId) } })
     } yield {
       sources
     }

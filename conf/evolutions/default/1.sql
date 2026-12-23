@@ -2,16 +2,6 @@
 
 # --- !Ups
 
-CREATE TABLE "user"
-(
-    id TEXT PRIMARY KEY DEFAULT ('user-' || gen_random_uuid()),
-    username TEXT NOT NULL,
-    hashed_password TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL
-);
-
-CREATE UNIQUE INDEX user__username ON "user" (username);
-
 CREATE TABLE journal_entry
 (
   stripe_account_id            TEXT NOT NULL,
@@ -70,22 +60,6 @@ CREATE TABLE transaction
 
 CREATE UNIQUE INDEX transaction__id__type ON transaction (id, type);
 
-
-CREATE TABLE file
-(
-  name    TEXT NOT NULL,
-  content TEXT NOT NULL
-);
-
-CREATE UNIQUE INDEX file__name ON file (name);
-
-CREATE TABLE http01_challenge_entry
-(
-  domain     TEXT NOT NULL,
-  token      TEXT NOT NULL,
-  content    TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL
-);
 
 CREATE TABLE exported_file
 (
@@ -610,24 +584,29 @@ CREATE TABLE stripe.account
 (
   id               TEXT PRIMARY KEY,
   name             TEXT NOT NULL,
-  default_currency TEXT NOT NULL,
-  live_mode_api_key TEXT,
-  test_mode_api_key TEXT
+  default_currency TEXT NOT NULL
 );
 
-CREATE UNIQUE INDEX stripe__account__live_mode_api_key ON stripe.account (live_mode_api_key);
-CREATE UNIQUE INDEX stripe__account__test_mode_api_key ON stripe.account (test_mode_api_key);
+CREATE TABLE stripe.credential
+(
+  stripe_account_id TEXT NOT NULL,
+  live_mode         BOOLEAN NOT NULL,
+  type              TEXT NOT NULL,
+  secret            TEXT NOT NULL,
+  refresh_secret    TEXT,
+  expires_at        TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (stripe_account_id, live_mode)
+);
 
 # --- !Downs
 
 DROP TABLE "exported_file";
-DROP TABLE "file";
-DROP TABLE "http01_challenge_entry";
-DROP TABLE "user";
 DROP TABLE transaction;
 DROP TABLE tracked_exception;
 DROP TABLE journal_entry;
 
+DROP TABLE stripe.credential;
 DROP TABLE stripe.account;
 DROP TABLE stripe.balance_transaction;
 DROP TABLE stripe.charge;

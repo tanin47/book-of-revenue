@@ -1,12 +1,13 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.models.JournalEntry.{AccountCategory, getAccountCategoryField, getCategorySqlCond}
 import database.services.JournalEntryService.{ColumnType, SortDirection, getMappedJournalEntries, getValue}
 import database.services.MetronomeLineItemService.getMetronomeProductNames
 import framework.Helpers.{escapeCsv, formatCsvValue}
 import framework.{Instant, Jsonable, PlayConfig}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.{GetResult, JdbcProfile, SQLActionBuilder}
@@ -105,7 +106,7 @@ object BalanceSheetService {
 
 @Singleton
 class BalanceSheetService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import BalanceSheetService.*

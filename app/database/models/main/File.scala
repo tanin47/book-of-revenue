@@ -1,4 +1,4 @@
-package database.models
+package database.models.main
 
 import framework.PostgresProfile.api.*
 import slick.lifted.{ProvenShape, Rep}
@@ -8,7 +8,7 @@ case class File(
   content: String
 )
 
-class FileTable(tag: Tag) extends Table[File](tag, "file") {
+class FileTable(tag: Tag) extends Table[File](tag, Some("main"), "file") {
   def name: Rep[String] = column[String]("name")
   def content: Rep[String] = column[String]("content")
 

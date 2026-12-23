@@ -7,11 +7,8 @@ package jooq.generated.stripe.tables
 import java.lang.Boolean
 import java.lang.Class
 import java.lang.String
-import java.util.Arrays
 import java.util.Collection
-import java.util.List
 
-import jooq.generated.stripe.Indexes
 import jooq.generated.stripe.Keys
 import jooq.generated.stripe.StripeStripe
 import jooq.generated.stripe.tables.records.StripeAccountRecord
@@ -19,7 +16,6 @@ import jooq.generated.stripe.tables.records.StripeAccountRecord
 import org.jooq.Condition
 import org.jooq.Field
 import org.jooq.ForeignKey
-import org.jooq.Index
 import org.jooq.InverseForeignKey
 import org.jooq.Name
 import org.jooq.PlainSQL
@@ -93,16 +89,6 @@ extends TableImpl[StripeAccountRecord](
    */
   val DEFAULT_CURRENCY: TableField[StripeAccountRecord, String] = createField(DSL.name("default_currency"), SQLDataType.CLOB.nullable(false), "")
 
-  /**
-   * The column <code>stripe.account.live_mode_api_key</code>.
-   */
-  val LIVE_MODE_API_KEY: TableField[StripeAccountRecord, String] = createField(DSL.name("live_mode_api_key"), SQLDataType.CLOB, "")
-
-  /**
-   * The column <code>stripe.account.test_mode_api_key</code>.
-   */
-  val TEST_MODE_API_KEY: TableField[StripeAccountRecord, String] = createField(DSL.name("test_mode_api_key"), SQLDataType.CLOB, "")
-
   private def this(alias: Name, aliased: Table[StripeAccountRecord]) = this(alias, null, null, null, aliased, null, null)
   private def this(alias: Name, aliased: Table[StripeAccountRecord], where: Condition) = this(alias, null, null, null, aliased, null, where)
 
@@ -122,8 +108,6 @@ extends TableImpl[StripeAccountRecord](
   def this() = this(DSL.name("account"), null)
 
   override def getSchema: Schema = if (super.aliased()) null else StripeStripe.STRIPE
-
-  override def getIndexes: List[Index] = Arrays.asList[ Index ](Indexes.STRIPE__ACCOUNT__LIVE_MODE_API_KEY, Indexes.STRIPE__ACCOUNT__TEST_MODE_API_KEY)
 
   override def getPrimaryKey: UniqueKey[StripeAccountRecord] = Keys.ACCOUNT_PKEY
   override def as(alias: String): StripeAccount = new StripeAccount(DSL.name(alias), this)

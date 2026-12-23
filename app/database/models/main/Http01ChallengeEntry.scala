@@ -1,4 +1,4 @@
-package database.models
+package database.models.main
 
 import framework.Instant
 import framework.PostgresProfile.api.*
@@ -11,7 +11,7 @@ case class Http01ChallengeEntry(
   createdAt: Instant
 )
 
-class Http01ChallengeEntryTable(tag: Tag) extends Table[Http01ChallengeEntry](tag, "http01_challenge_entry") {
+class Http01ChallengeEntryTable(tag: Tag) extends Table[Http01ChallengeEntry](tag, Some("main"), "http01_challenge_entry") {
   def domain: Rep[String] = column[String]("domain")
   def token: Rep[String] = column[String]("token")
   def content: Rep[String] = column[String]("content")

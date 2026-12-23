@@ -1,9 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{RichStripeCreditNoteLineItem, StripeCreditNoteLineItem, StripeCreditNoteLineItemTable}
 import framework.{BaseDbService, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -24,7 +24,7 @@ object CreditNoteLineItemService {
 
 @Singleton
 class CreditNoteLineItemService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   creditNoteLineItemTaxService: CreditNoteLineItemTaxService,
   creditNoteLineItemPretaxCreditAmountService: CreditNoteLineItemPretaxCreditAmountService,

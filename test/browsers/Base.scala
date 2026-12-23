@@ -1,7 +1,7 @@
 package browsers
 
 import base.Base.IS_MAC
-import database.models.User
+import database.models.main.User
 import database.models.stripe.StripeAccount
 import framework.Instant.MockedTimeChangeListener
 import framework.{BaseController, Instant}
@@ -133,7 +133,7 @@ trait Base extends base.Base with MockedTimeChangeListener {
           ) ++ stripeAccount.toList.flatMap { stripeAccount =>
             Seq(
               BaseController.STRIPE_ACCOUNT_ID_SESSION_KEY -> stripeAccount.id,
-              BaseController.STRIPE_MODE_SESSION_KEY -> (if (stripeAccount.liveModeApiKey.isDefined) { "live" } else { "test" })
+              BaseController.STRIPE_MODE_SESSION_KEY -> (if (stripeAccount.liveModeEnabled) { "live" } else { "test" })
             )
           }
         )

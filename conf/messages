@@ -5,6 +5,8 @@ validation.login.username.error.notExist = The username doesn''t exist.
 validation.login.password.error.required = The password is required.
 validation.login.password.error.invalid = The password is incorrect.
 
+validation.customerDatabaseUnavailable = Your account is being updated. Please try again in a few minutes.
+
 validation.register.error.alreadySetup = Book of Revenue has already been setup. If you want to recover the access, please restart your Book of Revenue instance in the recovery mode.
 validation.register.username.error.required = The username is required.
 validation.register.password.error.required = The password is required.
@@ -17,6 +19,7 @@ validation.forgotPassword.email.error.email = The email is invalid.
 validation.forgotPassword.email.error.notExist = The email isn''t registered. Please register.
 
 validation.addNewApiKey.apiKey.error.invalid = The API key is invalid.
+validation.addNewApiKey.apiKey.error.ownedByAnotherOrganization = This Stripe account is already connected to another organization.
 validation.addNewApiKey.apiKey.error.externalError = {0}
 
 validation.generateNewMetronomeDataExportPassword.error.forbiddenInDemoMode = This is a demo version, generating a new password is not allowed.

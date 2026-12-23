@@ -1,9 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{RichStripeInvoice, StripeInvoice, StripeInvoiceTable}
 import framework.{BaseDbService, Instant, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 import services.ExchangeRateService
 
 import javax.inject.{Inject, Singleton}
@@ -35,7 +35,7 @@ object InvoiceService {
 
 @Singleton
 class InvoiceService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   invoiceLineItemService: InvoiceLineItemService,
   invoicePaymentService: InvoicePaymentService,

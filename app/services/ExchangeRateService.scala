@@ -1,8 +1,8 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.services.BalanceTransactionService
 import framework.{BaseDbService, Instant, Jsonable, PlayConfig}
-import play.api.db.slick.DatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.{getAccountingPeriod, getNextAccountingPeriod}
 
@@ -34,7 +34,7 @@ case class ExchangeRate(
 
 @Singleton
 class ExchangeRateService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   balanceTransactionService: BalanceTransactionService,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {

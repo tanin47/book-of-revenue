@@ -1,4 +1,4 @@
-package database.models
+package database.models.main
 
 import framework.Jsonable
 import framework.PostgresProfile.api.*
@@ -15,8 +15,8 @@ object User {
 
 case class User(
   id: String,
-  username: String,
-  hashedPassword: String,
+  username: Option[String],
+  hashedPassword: Option[String],
   createdAt: Instant
 ) extends Jsonable {
   def toJson(): JsObject = Json.obj(
@@ -27,10 +27,10 @@ case class User(
 
 }
 
-class UserTable(tag: Tag) extends Table[User](tag, "user") {
+class UserTable(tag: Tag) extends Table[User](tag, Some("main"), "user") {
   def id: Rep[String] = column[String]("id", O.PrimaryKey, O.AutoInc)
-  def username: Rep[String] = column[String]("username")
-  def hashedPassword: Rep[String] = column[String]("hashed_password")
+  def username: Rep[Option[String]] = column[Option[String]]("username")
+  def hashedPassword: Rep[Option[String]] = column[Option[String]]("hashed_password")
   def createdAt: Rep[Instant] = column[Instant]("created_at")
 
   def * : ProvenShape[User] = (

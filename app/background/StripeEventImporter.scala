@@ -1,13 +1,12 @@
 package background
 
+import customer.CustomerServices
 import database.models.stripe.StripeImporterJob
 import database.services.*
 import framework.Helpers.await
 import framework.Instant
-import org.jobrunr.jobs.lambdas.JobRequest
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsObject, Json}
-import play.api.{Environment, Logger, Mode, Play}
+import play.api.Logger
 import services.StripeService
 
 import java.time.temporal.ChronoUnit
@@ -15,24 +14,22 @@ import java.util.concurrent.Executors
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor, Future}
 
-case class StripeEventImporterRequest() extends JobRequest {
-  def getJobRequestHandler(): Class[StripeEventImporter] = classOf[StripeEventImporter]
+case class StripeEventImporterRequest(var organizationId: String = "") extends CustomerJobRequest {
+  def this() = this("")
+
+  def runWith(services: CustomerServices): Unit = services.get[StripeEventImporter].run(this)
 }
 
 object StripeEventImporter {
   def main(args: Array[String]): Unit = {
-    val app = GuiceApplicationBuilder(Environment.simple(mode = Mode.Dev)).build()
-
-    Play.start(app)
-    val handler = app.injector.instanceOf[StripeEventImporter]
-    handler.run(StripeEventImporterRequest())
+    CustomerJobRunner.runForDev(StripeEventImporterRequest())
   }
 }
 
 @Singleton
 class StripeEventImporter @Inject() (
   val stripeService: StripeService,
-  val stripeAccountService: StripeAccountService,
+  val stripeCredentialService: StripeCredentialService,
   val stripeEventService: StripeEventService,
   val rawStripeObjectService: RawStripeObjectService,
   val stripeImporterJobService: StripeImporterJobService,
@@ -44,11 +41,8 @@ class StripeEventImporter @Inject() (
 
   def run2(req: StripeEventImporterRequest): Unit = {
     val minCreatedAt = Instant.now().minus(3, ChronoUnit.HOURS)
-    val accounts = await(stripeAccountService.getAll())
-
-    accounts.foreach { account =>
-      account.liveModeApiKey.foreach { apiKey => importEvents(minCreatedAt, account.id, apiKey, liveMode = true) }
-      account.testModeApiKey.foreach { apiKey => importEvents(minCreatedAt, account.id, apiKey, liveMode = false) }
+    await(stripeCredentialService.getAllAccess()).foreach { access =>
+      importEvents(minCreatedAt, access.stripeAccountId, access.apiKey, liveMode = access.liveMode)
     }
 
     // Fetch and store the referenced objects for every unprocessed event, regardless of account;
@@ -89,7 +83,7 @@ class StripeEventImporter @Inject() (
 
   private def updateRawStripeObjects(minCreatedAt: Instant): Unit = {
     // Map each account to the API key matching an event's mode, so we fetch referenced objects with the right key.
-    val accountsById = await(stripeAccountService.getAll()).map { a => a.id -> a }.toMap
+    val apiKeys = await(stripeCredentialService.getAllAccess()).map { a => (a.stripeAccountId, a.liveMode) -> a.apiKey }.toMap
 
     var maxCreatedAt: Option[Instant] = None
     var maxId: Option[String] = None
@@ -109,9 +103,7 @@ class StripeEventImporter @Inject() (
             val objectType = (json \ "data" \ "object" \ "object").as[String]
             val objectId = (json \ "data" \ "object" \ "id").asOpt[String]
 
-            val apiKey = accountsById
-              .get(event.stripeAccountId)
-              .flatMap { account => if (event.liveMode) account.liveModeApiKey else account.testModeApiKey }
+            val apiKey = apiKeys.get((event.stripeAccountId, event.liveMode))
 
             apiKey.foreach { apiKey =>
               objectId.foreach { id =>

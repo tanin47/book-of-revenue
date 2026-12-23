@@ -166,6 +166,7 @@ onMount(() => {
         </div>
       </div>
 
+      {#if isLoadingMetronomeDataExportDetail || metronomeDataExportDetailErrors.length > 0 || metronomeDataExportDetail !== null}
       <div class="card bg-base-100 border border-base-300 shadow-sm">
         <div class="card-body gap-6">
           <div class="flex flex-col gap-0.5">
@@ -244,6 +245,7 @@ onMount(() => {
           {/if}
         </div>
       </div>
+      {/if}
 
       {#if isLoading}
         <div class="card bg-base-100 border border-base-300 shadow-sm">

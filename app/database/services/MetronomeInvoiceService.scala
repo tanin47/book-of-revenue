@@ -1,5 +1,6 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.metronome.MetronomeInvoice.BillingProviderType
 import database.models.metronome.{
   MetronomeInvoice,
@@ -8,14 +9,13 @@ import database.models.metronome.{
   RichMetronomeInvoice
 }
 import framework.BaseDbService
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class MetronomeInvoiceService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   metronomeLineItemService: MetronomeLineItemService,
   metronomeBreakdownInvoiceService: MetronomeBreakdownInvoiceService,
 )(implicit ec: ExecutionContext) extends BaseDbService {

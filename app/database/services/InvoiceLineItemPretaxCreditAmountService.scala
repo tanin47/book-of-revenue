@@ -1,12 +1,12 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{
   RichStripeInvoiceLineItemPretaxCreditAmount,
   StripeInvoiceLineItemPretaxCreditAmount,
   StripeInvoiceLineItemPretaxCreditAmountTable
 }
 import framework.{BaseDbService, PlayConfig}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -26,7 +26,7 @@ object InvoiceLineItemPretaxCreditAmountService {
 
 @Singleton
 class InvoiceLineItemPretaxCreditAmountService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   discountService: DiscountService,
   creditBalanceTransactionService: CreditBalanceTransactionService,
