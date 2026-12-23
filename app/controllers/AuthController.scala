@@ -1,7 +1,9 @@
 package controllers
 
 import database.services.UserService.UsernameAlreadyExistingException
-import customer.CustomerRouter
+import customer.{CustomerDatabaseProvisioner, CustomerRouter, CustomerServices}
+import database.models.main.CustomerDatabase
+import database.models.stripe.StripeAccount
 import database.services.{OrganizationService, StripeAccountOwnerService, UserService}
 import framework.*
 import framework.Helpers.{makeValidationException, queueBootstrapJobs}
@@ -9,12 +11,15 @@ import givers.form.Form
 import givers.form.Mappings.text
 import org.jobrunr.scheduling.JobRequestScheduler
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import play.api.Logger
 import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.{Action, AnyContent}
 import services.StripeApiKeyVerifier
+import services.StripeApiKeyVerifier.VerifiedApiKey
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Failure
 
 object AuthController {
   case class LoginData(
@@ -51,6 +56,8 @@ class AuthController @Inject() (
   userService: UserService,
   organizationService: OrganizationService,
   customerRouter: CustomerRouter,
+  customerDatabaseProvisioner: CustomerDatabaseProvisioner,
+  config: PlayConfig,
   stripeApiKeyVerifier: StripeApiKeyVerifier,
   jobScheduler: JobRequestScheduler,
   cc: ControllerComponents
@@ -58,8 +65,12 @@ class AuthController @Inject() (
     extends BaseController(cc) {
   import AuthController.*
 
+  private val logger = Logger(getClass)
+
   def login(redirectPath: Option[String]): Action[AnyContent] = async() { implicit req =>
-    for {
+    if (config.IS_SAAS) {
+      Future(Ok(views.html.auth.login(redirectPath.getOrElse("/"))))
+    } else for {
       users <- userService.getAll()
       accounts <- customerRouter.getDefault().stripeAccountService.getAll()
     } yield {
@@ -113,41 +124,35 @@ class AuthController @Inject() (
 
   def doRegister(): Action[JsValue] = async(parse.json) { implicit req =>
     val data = REGISTER_FORM.bindFromRequest().get
-    val customer = customerRouter.getDefault()
+    val organizationId = OrganizationService.generateId()
 
     for {
-      users <- userService.getAll()
-      _ <- customer.stripeAccountService.getAll().map { stripeAccounts =>
-        if (stripeAccounts.nonEmpty || users.nonEmpty) {
-          throw makeValidationException("validation.register.error.alreadySetup")
-        }
-        ()
-      }
+      _ <- if (config.IS_SAAS) { Future.successful(()) } else { validateNotAlreadySetup() }
       verified <- stripeApiKeyVerifier.verify(data.stripeApiKey)
       (organization, user) <- organizationService
         .createWithOwner(
           OrganizationService.CreateData(
+            id = organizationId,
             name = verified.name,
             username = data.username,
             password = data.password,
             databaseServerId = None,
-            databaseName = None,
+            databaseName = Option.when(config.IS_SAAS) { CustomerDatabaseProvisioner.makeDatabaseName(organizationId) },
+            databaseStatus = if (config.IS_SAAS) { CustomerDatabase.Status.Creating } else { CustomerDatabase.Status.Ready },
             stripeAccountId = Some(verified.stripeAccountId)
           )
         )
         .recover {
-        case UsernameAlreadyExistingException =>
-          throw makeValidationException("validation.register.username.error.alreadyExists")
-        case StripeAccountOwnerService.OwnedByAnotherOrganizationException =>
-          throw makeValidationException("validation.addNewApiKey.apiKey.error.ownedByAnotherOrganization")
+          case UsernameAlreadyExistingException =>
+            throw makeValidationException("validation.register.username.error.alreadyExists")
+          case StripeAccountOwnerService.OwnedByAnotherOrganizationException =>
+            throw makeValidationException("validation.addNewApiKey.apiKey.error.ownedByAnotherOrganization")
         }
-      stripeAccount <- customer.stripeAccountService.upsert(
-        id = verified.stripeAccountId,
-        name = verified.name,
-        defaultCurrency = verified.defaultCurrency,
-        isLivemode = verified.liveMode,
-        apiKey = verified.apiKey
-      )
+      stripeAccount <- if (config.IS_SAAS) {
+        provision(organization.id, verified)
+      } else {
+        saveStripeAccount(customerRouter.getDefault(), verified)
+      }
     } yield {
       queueBootstrapJobs(jobScheduler, organization.id)
       setStripeAccountAndMode(
@@ -162,6 +167,40 @@ class AuthController @Inject() (
         },
       )
     }
+  }
+
+  private def validateNotAlreadySetup(): Future[Unit] = {
+    for {
+      users <- userService.getAll()
+      stripeAccounts <- customerRouter.getDefault().stripeAccountService.getAll()
+    } yield {
+      if (stripeAccounts.nonEmpty || users.nonEmpty) {
+        throw makeValidationException("validation.register.error.alreadySetup")
+      }
+    }
+  }
+
+  private def provision(organizationId: String, verified: VerifiedApiKey): Future[StripeAccount] = {
+    customerDatabaseProvisioner
+      .provision(organizationId)
+      .flatMap { customer => saveStripeAccount(customer, verified) }
+      .recoverWith { case e: Exception =>
+        logger.error(s"Unable to set up the database of $organizationId", e)
+        customerDatabaseProvisioner.discard(organizationId).transform { result =>
+          result.failed.foreach { discardError => logger.error(s"Unable to discard $organizationId", discardError) }
+          Failure(makeValidationException("validation.register.error.unableToSetUp"))
+        }
+      }
+  }
+
+  private def saveStripeAccount(customer: CustomerServices, verified: VerifiedApiKey): Future[StripeAccount] = {
+    customer.stripeAccountService.upsert(
+      id = verified.stripeAccountId,
+      name = verified.name,
+      defaultCurrency = verified.defaultCurrency,
+      isLivemode = verified.liveMode,
+      apiKey = verified.apiKey
+    )
   }
 
   def logout(): Action[AnyContent] = async() { implicit req =>

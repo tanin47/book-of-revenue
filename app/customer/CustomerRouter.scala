@@ -49,6 +49,10 @@ class CustomerRouter @Inject() (
     }
   }
 
+  def evict(organizationId: String): Unit = {
+    Option(entries.remove(organizationId)).foreach(close)
+  }
+
   private def resolve(customerDatabase: RichCustomerDatabase): CustomerServices = {
     entries.compute(customerDatabase.base.organizationId, (organizationId, existing) => {
       if (existing != null && existing.customerDatabase == customerDatabase) {

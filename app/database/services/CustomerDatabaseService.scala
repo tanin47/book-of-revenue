@@ -30,6 +30,22 @@ class CustomerDatabaseService @Inject() (
       .map(_.map { case (base, server) => RichCustomerDatabase(base, server) })
   }
 
+  def getAll(): Future[Seq[RichCustomerDatabase]] = {
+    db.run {
+      query
+        .joinLeft(serverQuery).on(_.databaseServerId === _.id)
+        .sortBy { case (base, _) => base.createdAt }
+        .result
+    }
+      .map(_.map { case (base, server) => RichCustomerDatabase(base, server) })
+  }
+
+  def updateStatus(organizationId: String, status: CustomerDatabase.Status): Future[Unit] = {
+    db
+      .run { query.filter(_.organizationId === organizationId).map(_.status).update(status) }
+      .map { _ => () }
+  }
+
   def getAllOrganizationIds(): Future[Seq[String]] = {
     db.run {
       query.sortBy(_.createdAt).map(_.organizationId).result
