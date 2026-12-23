@@ -65,7 +65,10 @@ class OrganizationService @Inject() (
         status = data.databaseStatus,
         createdAt = now
       )
-      _ <- stripeAccountOwnerQuery ++= data.stripeAccountId.map { id => StripeAccountOwner(id, organization.id, now) }
+      _ <- data.stripeAccountId match {
+        case Some(stripeAccountId) => stripeAccountOwnerQuery += StripeAccountOwner(stripeAccountId, organization.id, now)
+        case None => DBIO.successful(0)
+      }
     } yield {
       (organization, user.copy(id = userId))
     }

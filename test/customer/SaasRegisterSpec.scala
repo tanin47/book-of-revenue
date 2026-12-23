@@ -23,7 +23,7 @@ class SaasRegisterSpec extends Base {
   private lazy val provisioner = app.injector.instanceOf[CustomerDatabaseProvisioner]
 
   private def getCustomerDatabaseNames(): Seq[String] = {
-    await(dbConfig.db.run { sql"SELECT datname FROM pg_database WHERE datname LIKE 'bor\\_customer\\_%' ORDER BY datname".as[String] })
+    await(dbConfig.db.run { sql"SELECT datname FROM pg_database WHERE starts_with(datname, 'bor_customer_') ORDER BY datname".as[String] })
   }
 
   private var existingDatabaseNames = Seq.empty[String]
