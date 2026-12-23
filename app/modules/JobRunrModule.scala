@@ -114,7 +114,8 @@ class JobRequestSchedulerProvider @Inject() (
 class JobRunrMainStarter @Inject() (
   app: Application,
   lifecycle: ApplicationLifecycle,
-  baseConfiguration: JobRunrBaseConfiguration
+  baseConfiguration: JobRunrBaseConfiguration,
+  customerDatabaseStarter: CustomerDatabaseStarter
 )(implicit
   ec: ExecutionContext
 ) extends Provider[JobRunrMain] {

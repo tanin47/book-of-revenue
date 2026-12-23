@@ -5,6 +5,7 @@ import ErrorPanel from '../common/form/_error_panel.svelte';
 import {onMount} from "svelte";
 
 export let redirectPath: string
+export let isSaas: boolean
 
 let usernameInput: HTMLInputElement
 let isLoading = false
@@ -43,7 +44,11 @@ onMount(() => {
         <ErrorPanel {errors}/>
         <Button class="btn btn-primary" {isLoading} onClick={submit} dataTestId="submit-button">Login</Button>
         <div class="text-xs">
-          Doesn't have an account or forgot password? Please contact your administrator.
+          {#if isSaas}
+            Don't have an account? <a href="/register" class="link" data-test-id="register-link">Sign up</a>
+          {:else}
+            Doesn't have an account or forgot password? Please contact your administrator.
+          {/if}
         </div>
       </div>
     </div>

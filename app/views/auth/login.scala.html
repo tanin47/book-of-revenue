@@ -9,7 +9,8 @@
     new Login.default({
       target: document.getElementById('app'),
       props: {
-        redirectPath: @Html(encode(redirectPath))
+        redirectPath: @Html(encode(redirectPath)),
+        isSaas: @req.config.IS_SAAS
       }
     });
   </script>

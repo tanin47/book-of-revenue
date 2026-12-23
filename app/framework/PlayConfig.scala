@@ -29,6 +29,12 @@ class PlayConfig @Inject() (
 
   val ENCRYPTION_KEY: String = getString("app.encryptionKey")
 
+  val IS_SAAS: Boolean = getString("app.mode") match {
+    case "saas" => true
+    case "self_hosted" => false
+    case other => throw new IllegalArgumentException(s"APP_MODE must be either 'self_hosted' or 'saas', but it is '$other'.")
+  }
+
   var HAS_VALID_SSL_CERT: Option[PlayConfig.HasValidCert] = None
 
   var IS_PUBLIC_DEMO: Boolean = getOptString("app.isPublicDemo").exists(_.toBoolean)

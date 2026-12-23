@@ -23,6 +23,12 @@ object CustomerDatabaseConfigFactory {
     case _ => throw new IllegalArgumentException("The database URL must follow the format: postgres://USER:PASSWORD@HOST:PORT/DATABASE_NAME")
   }
 
+  def validateDatabaseName(databaseName: String): Unit = {
+    if (!DatabaseNamePattern.matches(databaseName)) {
+      throw new IllegalArgumentException(s"The database name is invalid: $databaseName")
+    }
+  }
+
   def replaceDatabaseName(url: String, databaseName: String): String = url match {
     case UrlPattern(prefix, _, query) => s"$prefix$databaseName${Option(query).getOrElse("")}"
     case _ => throw new IllegalArgumentException("The database URL must follow the format: postgres://USER:PASSWORD@HOST:PORT/DATABASE_NAME")
@@ -89,11 +95,5 @@ class CustomerDatabaseConfigFactory @Inject() (
       ),
       shared = false
     )
-  }
-
-  private def validateDatabaseName(databaseName: String): Unit = {
-    if (!DatabaseNamePattern.matches(databaseName)) {
-      throw new IllegalArgumentException(s"The database name is invalid: $databaseName")
-    }
   }
 }

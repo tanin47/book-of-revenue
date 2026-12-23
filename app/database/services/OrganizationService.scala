@@ -17,8 +17,12 @@ object OrganizationService {
     password: String,
     databaseServerId: Option[String],
     databaseName: Option[String],
-    stripeAccountId: Option[String]
+    stripeAccountId: Option[String],
+    id: String = generateId(),
+    databaseStatus: CustomerDatabase.Status = CustomerDatabase.Status.Ready
   )
+
+  def generateId(): String = s"organization-${UUID.randomUUID()}"
 }
 
 @Singleton
@@ -39,7 +43,7 @@ class OrganizationService @Inject() (
   def createWithOwner(data: CreateData): Future[(Organization, User)] = {
     val now = Instant.now()
     val organization = Organization(
-      id = s"organization-${UUID.randomUUID()}",
+      id = data.id,
       name = data.name,
       createdAt = now
     )
@@ -58,7 +62,7 @@ class OrganizationService @Inject() (
         organizationId = organization.id,
         databaseServerId = data.databaseServerId,
         databaseName = data.databaseName,
-        status = CustomerDatabase.Status.Ready,
+        status = data.databaseStatus,
         createdAt = now
       )
       _ <- stripeAccountOwnerQuery ++= data.stripeAccountId.map { id => StripeAccountOwner(id, organization.id, now) }
@@ -86,6 +90,19 @@ class OrganizationService @Inject() (
     db
       .run {
         DBIO.seq(
+          customerDatabaseQuery.filter(_.organizationId === id).delete,
+          query.filter(_.id === id).delete
+        ).transactionally
+      }
+  }
+
+  def deleteWithMembers(id: String): Future[Unit] = {
+    val memberIds = membershipQuery.filter(_.organizationId === id).map(_.userId)
+
+    db
+      .run {
+        DBIO.seq(
+          userQuery.filter(_.id.in(memberIds)).delete,
           customerDatabaseQuery.filter(_.organizationId === id).delete,
           query.filter(_.id === id).delete
         ).transactionally

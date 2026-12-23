@@ -6,6 +6,11 @@
   <div id="app"></div>
 
   <script>
-    new Register.default({target: document.getElementById('app')});
+    new Register.default({
+      target: document.getElementById('app'),
+      props: {
+        isSaas: @req.config.IS_SAAS
+      }
+    });
   </script>
 }

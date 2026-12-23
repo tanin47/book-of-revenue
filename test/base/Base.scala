@@ -49,8 +49,10 @@ object Base {
 class Base extends AnyFunSpec with BeforeAndAfter with BeforeAndAfterAll with BeforeAndAfterEach with Matchers {
   import Base.*
 
+  def extraConfig: Map[String, Any] = Map.empty
+
   lazy val app: Application = new GuiceApplicationBuilder()
-    .configure(Configuration.from(appConfig))
+    .configure(Configuration.from(appConfig ++ extraConfig))
     .in(Mode.Test)
     .overrides(inject.bind[WSClient].to[FakeOrRealWSClient])
     .build()

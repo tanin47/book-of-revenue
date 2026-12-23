@@ -8,6 +8,7 @@ validation.login.password.error.invalid = The password is incorrect.
 validation.customerDatabaseUnavailable = Your account is being updated. Please try again in a few minutes.
 
 validation.register.error.alreadySetup = Book of Revenue has already been setup. If you want to recover the access, please restart your Book of Revenue instance in the recovery mode.
+validation.register.error.unableToSetUp = We couldn''t set up your account. Please try again in a few minutes.
 validation.register.username.error.required = The username is required.
 validation.register.password.error.required = The password is required.
 validation.register.username.error.alreadyExists = The username has previously been registered. Please login.

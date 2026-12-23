@@ -22,8 +22,10 @@ Run locally
   * With an empty database, run `CI=true sbt run` instead, so that `app/jooq` isn't regenerated before the tables exist
 5. Visit `http://localhost:9000`
 
+To run in the SaaS mode, where anyone can sign up and each customer gets their own database, run `APP_MODE=saas sbt run`.
+
 When running locally, the background jobs are not running. 
-If you want to run a background job, you will have to run it manually e.g. `sbt 'runMain background.StripeImporter'`.
+If you want to run a background job, you will have to run it manually e.g. `sbt 'runMain background.StripeImporter'`. In the SaaS mode, add `APP_MODE=saas` in front.
 
 Publish & test
 -----------------
