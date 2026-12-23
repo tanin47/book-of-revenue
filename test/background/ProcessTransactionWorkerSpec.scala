@@ -6,7 +6,7 @@ import database.models.metronome.MetronomeInvoice.BillingProviderType
 import framework.Instant
 
 class ProcessTransactionWorkerSpec extends Base {
-  lazy val processTransactionWorker: ProcessTransactionWorker = app.injector.instanceOf[ProcessTransactionWorker]
+  lazy val processTransactionWorker: ProcessTransactionWorker = customerServices.get[ProcessTransactionWorker]
 
   it("creates the unbilled draft invoice transaction source") {
     val draft = makeMetronomeDraftInvoice()

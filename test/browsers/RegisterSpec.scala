@@ -5,6 +5,7 @@ import controllers.routes
 class RegisterSpec extends Base {
   before {
     clearLoggedInUserCookies()
+    await(customerDatabaseService.getAllOrganizationIds()).foreach { id => await(organizationService.deleteById(id)) }
     await(userService.deleteById(user.id))
     await(stripeAccountService.deleteById(stripeAccount.id))
   }

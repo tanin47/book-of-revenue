@@ -12,7 +12,8 @@ import jooq.generated.public.tables.JobrunrMigrations
 import jooq.generated.public.tables.JobrunrRecurringJobs
 import jooq.generated.public.tables.PlayEvolutions
 import jooq.generated.public.tables.PlayEvolutionsLock
-import jooq.generated.public.tables.User
+import jooq.generated.public.tables.PlayEvolutionsMain
+import jooq.generated.public.tables.PlayEvolutionsMainLock
 import jooq.generated.public.tables.records.ExportedFileRecord
 import jooq.generated.public.tables.records.JobrunrBackgroundjobserversRecord
 import jooq.generated.public.tables.records.JobrunrJobsRecord
@@ -20,8 +21,9 @@ import jooq.generated.public.tables.records.JobrunrMetadataRecord
 import jooq.generated.public.tables.records.JobrunrMigrationsRecord
 import jooq.generated.public.tables.records.JobrunrRecurringJobsRecord
 import jooq.generated.public.tables.records.PlayEvolutionsLockRecord
+import jooq.generated.public.tables.records.PlayEvolutionsMainLockRecord
+import jooq.generated.public.tables.records.PlayEvolutionsMainRecord
 import jooq.generated.public.tables.records.PlayEvolutionsRecord
-import jooq.generated.public.tables.records.UserRecord
 
 import org.jooq.TableField
 import org.jooq.UniqueKey
@@ -47,5 +49,6 @@ object Keys {
   val JOBRUNR_RECURRING_JOBS_PKEY: UniqueKey[JobrunrRecurringJobsRecord] = Internal.createUniqueKey(JobrunrRecurringJobs.JOBRUNR_RECURRING_JOBS, DSL.name("jobrunr_recurring_jobs_pkey"), Array(JobrunrRecurringJobs.JOBRUNR_RECURRING_JOBS.ID).asInstanceOf[Array[TableField[JobrunrRecurringJobsRecord, ?] ] ], true)
   val PLAY_EVOLUTIONS_PKEY: UniqueKey[PlayEvolutionsRecord] = Internal.createUniqueKey(PlayEvolutions.PLAY_EVOLUTIONS, DSL.name("play_evolutions_pkey"), Array(PlayEvolutions.PLAY_EVOLUTIONS.ID).asInstanceOf[Array[TableField[PlayEvolutionsRecord, ?] ] ], true)
   val PLAY_EVOLUTIONS_LOCK_PKEY: UniqueKey[PlayEvolutionsLockRecord] = Internal.createUniqueKey(PlayEvolutionsLock.PLAY_EVOLUTIONS_LOCK, DSL.name("play_evolutions_lock_pkey"), Array(PlayEvolutionsLock.PLAY_EVOLUTIONS_LOCK.LOCK).asInstanceOf[Array[TableField[PlayEvolutionsLockRecord, ?] ] ], true)
-  val USER_PKEY: UniqueKey[UserRecord] = Internal.createUniqueKey(User.USER, DSL.name("user_pkey"), Array(User.USER.ID).asInstanceOf[Array[TableField[UserRecord, ?] ] ], true)
+  val PLAY_EVOLUTIONS_MAIN_PKEY: UniqueKey[PlayEvolutionsMainRecord] = Internal.createUniqueKey(PlayEvolutionsMain.PLAY_EVOLUTIONS_MAIN, DSL.name("play_evolutions_main_pkey"), Array(PlayEvolutionsMain.PLAY_EVOLUTIONS_MAIN.ID).asInstanceOf[Array[TableField[PlayEvolutionsMainRecord, ?] ] ], true)
+  val PLAY_EVOLUTIONS_MAIN_LOCK_PKEY: UniqueKey[PlayEvolutionsMainLockRecord] = Internal.createUniqueKey(PlayEvolutionsMainLock.PLAY_EVOLUTIONS_MAIN_LOCK, DSL.name("play_evolutions_main_lock_pkey"), Array(PlayEvolutionsMainLock.PLAY_EVOLUTIONS_MAIN_LOCK.LOCK).asInstanceOf[Array[TableField[PlayEvolutionsMainLockRecord, ?] ] ], true)
 }

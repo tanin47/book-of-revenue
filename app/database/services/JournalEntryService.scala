@@ -1,10 +1,11 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.{JournalEntry, JournalEntryTable, Transaction}
 import framework.{Instant, Jsonable, PlayConfig}
 import jooq.generated.public.Tables.JOURNAL_ENTRY
 import org.jooq.CommonTableExpression
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import slick.jdbc.{GetResult, JdbcProfile, PositionedResult, SQLActionBuilder}
 import slick.lifted.TableQuery
@@ -115,7 +116,7 @@ object JournalEntryService {
 
 @Singleton
 class JournalEntryService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import JournalEntryService.*

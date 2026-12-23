@@ -1,6 +1,6 @@
 package database.services
 
-import database.models.{User, UserTable}
+import database.models.main.{User, UserTable}
 import framework.UpdateField.NoUpdate
 import framework.{BaseDbService, Instant, UpdateField}
 import org.postgresql.util.PSQLException
@@ -42,8 +42,8 @@ class UserService @Inject() (
   def create(data: CreateData): Future[User] = {
     val entity = User(
       id = "",
-      username = data.username,
-      hashedPassword = hashPassword(data.password),
+      username = Some(data.username),
+      hashedPassword = Some(hashPassword(data.password)),
       createdAt = data.createdAt
     )
 
@@ -69,7 +69,7 @@ class UserService @Inject() (
     val base = query.filter(_.id === id)
 
     val updates = Seq(
-      data.hashedPassword.toOption.map { v => base.map(_.hashedPassword).update(v) }
+      data.hashedPassword.toOption.map { v => base.map(_.hashedPassword).update(Some(v)) }
     ).flatten
 
     db.run(DBIO.sequence(updates).transactionally).map(_ => ())

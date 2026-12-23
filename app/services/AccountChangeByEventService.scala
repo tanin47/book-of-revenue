@@ -1,12 +1,13 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.services.JournalEntryService
 import database.services.JournalEntryService.{ColumnType, SortDirection}
 import database.services.MetronomeLineItemService.getMetronomeProductNames
 import framework.Helpers.{escapeCsv, formatCsvValue}
 import framework.{EventColumn, Instant, Jsonable}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.{GetResult, JdbcProfile, SQLActionBuilder}
@@ -118,7 +119,7 @@ object AccountChangeByEventService {
 
 @Singleton
 class AccountChangeByEventService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   balanceSheetService: BalanceSheetService
 )(implicit ec: ExecutionContext)  extends HasDatabaseConfigProvider[JdbcProfile] {
   import AccountChangeByEventService.*

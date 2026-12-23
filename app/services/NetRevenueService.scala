@@ -1,5 +1,6 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.JournalEntry
 import database.models.JournalEntry.AccountCategory
 import database.services.JournalEntryService.{ColumnType, SortDirection, getMappedJournalEntries, getValue}
@@ -14,7 +15,7 @@ import org.jooq.impl.DSL
 import org.jooq.impl.DSL.*
 import org.jooq.scalaextensions.Conversions.*
 import org.jooq.{CommonTableExpression, Field, SortField, SortOrder}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.{GetResult, JdbcProfile}
@@ -169,7 +170,7 @@ object NetRevenueService {
 
 @Singleton
 class NetRevenueService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import NetRevenueService.*

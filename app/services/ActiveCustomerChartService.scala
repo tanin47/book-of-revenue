@@ -1,7 +1,8 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import framework.{Instant, Jsonable}
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import process.Helpers.generatePeriods
 import slick.jdbc.JdbcProfile
@@ -28,7 +29,7 @@ object ActiveCustomerChartService {
 
 @Singleton
 class ActiveCustomerChartService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   netRevenueService: NetRevenueService,
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import ActiveCustomerChartService.*

@@ -49,8 +49,6 @@ object NetRevenueController {
 
 @Singleton
 class NetRevenueController @Inject() (
-  netRevenueService: NetRevenueService,
-  exportedFileService: ExportedFileService,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext) extends BaseController(cc) {
   import NetRevenueController.*
@@ -63,8 +61,8 @@ class NetRevenueController @Inject() (
     val data = LOAD_NET_REVENUE_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- netRevenueService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- netRevenueService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.netRevenueService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.netRevenueService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -85,8 +83,8 @@ class NetRevenueController @Inject() (
     val data = LOAD_NET_REVENUE_FORM.bindFromRequest().get
 
     for {
-      tmpFile <- netRevenueService.exportToCsv(req.stripeAccountId, req.liveMode, data.params)
-      exportedFile <- exportedFileService.create(req.stripeAccountId, req.liveMode, "net-revenue", tmpFile)
+      tmpFile <- req.customer.netRevenueService.exportToCsv(req.stripeAccountId, req.liveMode, data.params)
+      exportedFile <- req.customer.exportedFileService.create(req.stripeAccountId, req.liveMode, "net-revenue", tmpFile)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }

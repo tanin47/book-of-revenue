@@ -4,7 +4,6 @@
 package jooq.generated.stripe
 
 
-import jooq.generated.stripe.tables.StripeAccount
 import jooq.generated.stripe.tables.StripeCreditNoteLineItem
 import jooq.generated.stripe.tables.StripeCreditNoteLineItemTax
 import jooq.generated.stripe.tables.StripeCreditNoteRefund
@@ -32,8 +31,6 @@ object Indexes {
   // INDEX definitions
   // -------------------------------------------------------------------------
 
-  val STRIPE__ACCOUNT__LIVE_MODE_API_KEY: Index = Internal.createIndex(DSL.name("stripe__account__live_mode_api_key"), StripeAccount.STRIPE_ACCOUNT, Array[OrderField [?] ](StripeAccount.STRIPE_ACCOUNT.LIVE_MODE_API_KEY), true)
-  val STRIPE__ACCOUNT__TEST_MODE_API_KEY: Index = Internal.createIndex(DSL.name("stripe__account__test_mode_api_key"), StripeAccount.STRIPE_ACCOUNT, Array[OrderField [?] ](StripeAccount.STRIPE_ACCOUNT.TEST_MODE_API_KEY), true)
   val STRIPE__CREDIT_NOTE_LINE_ITEM__CREDIT_NOTE_ID: Index = Internal.createIndex(DSL.name("stripe__credit_note_line_item__credit_note_id"), StripeCreditNoteLineItem.STRIPE_CREDIT_NOTE_LINE_ITEM, Array[OrderField [?] ](StripeCreditNoteLineItem.STRIPE_CREDIT_NOTE_LINE_ITEM.CREDIT_NOTE_ID), false)
   val STRIPE__CREDIT_NOTE_LINE_ITEM_TAX__CREDIT_NOTE_LINE_ITEM_ID: Index = Internal.createIndex(DSL.name("stripe__credit_note_line_item_tax__credit_note_line_item_id"), StripeCreditNoteLineItemTax.STRIPE_CREDIT_NOTE_LINE_ITEM_TAX, Array[OrderField [?] ](StripeCreditNoteLineItemTax.STRIPE_CREDIT_NOTE_LINE_ITEM_TAX.CREDIT_NOTE_LINE_ITEM_ID), false)
   val STRIPE__CREDIT_NOTE_REFUND__CREDIT_NOTE_ID: Index = Internal.createIndex(DSL.name("stripe__credit_note_refund__credit_note_id"), StripeCreditNoteRefund.STRIPE_CREDIT_NOTE_REFUND, Array[OrderField [?] ](StripeCreditNoteRefund.STRIPE_CREDIT_NOTE_REFUND.CREDIT_NOTE_ID), false)

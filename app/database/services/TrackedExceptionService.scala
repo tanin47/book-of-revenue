@@ -1,8 +1,8 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.{TrackedException, TrackedExceptionTable}
 import framework.{BaseDbService, Instant}
-import play.api.db.slick.DatabaseConfigProvider
 import slick.lifted.TableQuery
 
 import javax.inject.{Inject, Singleton}
@@ -19,7 +19,7 @@ object TrackedExceptionService {
 
 @Singleton
 class TrackedExceptionService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider
+  val dbConfigProvider: CustomerDatabaseConfigProvider
 )(implicit ec: ExecutionContext)
     extends BaseDbService {
 

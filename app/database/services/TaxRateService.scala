@@ -1,9 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{StripeTaxRate, StripeTaxRateTable}
 import framework.{BaseDbService, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -23,7 +23,7 @@ object TaxRateService {
 
 @Singleton
 class TaxRateService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

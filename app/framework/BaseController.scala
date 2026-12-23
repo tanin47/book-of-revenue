@@ -1,8 +1,9 @@
 package framework
 
-import database.models.User
+import customer.{CustomerRouter, CustomerServices}
+import database.models.main.{Organization, User}
 import database.models.stripe.StripeAccount
-import database.services.{JournalEntryService, StripeAccountService, UserService}
+import database.services.{OrganizationService, UserService}
 import play.api.http.FileMimeTypes
 import play.api.i18n.{Langs, MessagesApi}
 import play.api.libs.json.{JsObject, Json}
@@ -27,6 +28,8 @@ case class CurrentStripeAccount(
 
 class Request[A](
   val loggedInUserOpt: Option[User],
+  val organizationOpt: Option[Organization],
+  val customerOpt: Option[CustomerServices],
   val currentStripeAccountOpt: Option[CurrentStripeAccount],
   val currencyOpt: Option[String],
   val firstAccountingPeriodOpt: Option[Instant],
@@ -53,6 +56,8 @@ class Request[A](
 
 class AuthRequest[A](override val req: Request[A], override val config: PlayConfig) extends Request[A](
   req.loggedInUserOpt,
+  req.organizationOpt,
+  req.customerOpt,
   req.currentStripeAccountOpt,
   req.currencyOpt,
   req.firstAccountingPeriodOpt,
@@ -60,6 +65,8 @@ class AuthRequest[A](override val req: Request[A], override val config: PlayConf
   config
 ) {
   lazy val loggedInUser: User = loggedInUserOpt.get
+  lazy val organization: Organization = organizationOpt.get
+  lazy val customer: CustomerServices = customerOpt.get
   lazy val currentStripeAccount: CurrentStripeAccount = currentStripeAccountOpt.get
   lazy val stripeAccountId: String = currentStripeAccount.stripeAccount.id
   lazy val liveMode: Boolean = currentStripeAccount.liveMode
@@ -68,8 +75,8 @@ class AuthRequest[A](override val req: Request[A], override val config: PlayConf
 @Singleton
 case class ControllerComponents @Inject() (
   userService: UserService,
-  stripeAccountService: StripeAccountService,
-  journalEntryService: JournalEntryService,
+  organizationService: OrganizationService,
+  customerRouter: CustomerRouter,
   messagesActionBuilder: MessagesActionBuilder,
   actionBuilder: DefaultActionBuilder,
   parsers: PlayBodyParsers,
@@ -95,15 +102,36 @@ abstract class BaseController(cc: ControllerComponents)(implicit ec: ExecutionCo
     Action.async(parser) { baseReq =>
       for {
         req <- convert(baseReq)
-        result <- fn(req)
+        result <- Future.unit.flatMap(_ => fn(req)).recoverWith { case e: Exception => trackException(req, e) }
       } yield {
         result
       }
     }
+
+  private def trackException(req: Request[?], e: Exception): Future[Result] = {
+    val failed = Future.failed[Result](e)
+
+    e match {
+      case _: AuthenticationRequiredException | _: StripeAccountSelectionRequiredException | _: RedirectException |
+          _: UnauthorizedException | _: NotFoundException | _: EarlyExitException | _: CustomerDatabaseUnavailableException => failed
+      case _ =>
+        req.customerOpt match {
+          case Some(customer) => customer.trackedExceptionService.create(e).transformWith { _ => failed }
+          case None => failed
+        }
+    }
+  }
+
   def authenticatedNoStripeAccount[T](parser: BodyParser[T] = parse.anyContent)(fn: AuthRequest[T] => Future[Result]): Action[T] = {
     async(parser) { req =>
       if (req.loggedInUserOpt.isEmpty) {
         throw new AuthenticationRequiredException
+      }
+      if (req.organizationOpt.isEmpty) {
+        throw new UnauthorizedException
+      }
+      if (req.customerOpt.isEmpty) {
+        throw new CustomerDatabaseUnavailableException
       }
 
       fn(new AuthRequest[T](req, req.config))
@@ -186,11 +214,19 @@ abstract class BaseController(cc: ControllerComponents)(implicit ec: ExecutionCo
         case Some(userId) => cc.userService.getById(userId)
         case None         => Future.successful(None)
       }
-      currentStripeAccountOpt <- (stripeAccountIdOpt, stripeModeOpt) match {
-        case (Some(stripeAccountId), Some(mode)) =>
-          cc.stripeAccountService.getById(stripeAccountId).map {
+      organizationOpt <- userOpt match {
+        case Some(user) => cc.organizationService.getByUserId(user.id)
+        case None       => Future.successful(None)
+      }
+      customerOpt <- organizationOpt match {
+        case Some(organization) => cc.customerRouter.getByOrganizationId(organization.id)
+        case None               => Future.successful(None)
+      }
+      currentStripeAccountOpt <- (customerOpt, stripeAccountIdOpt, stripeModeOpt) match {
+        case (Some(customer), Some(stripeAccountId), Some(mode)) =>
+          customer.stripeAccountService.getById(stripeAccountId).map {
             case Some(stripeAccount) =>
-              if ((mode == "live" && stripeAccount.liveModeApiKey.isDefined) || (mode == "test" && stripeAccount.testModeApiKey.isDefined)) {
+              if ((mode == "live" && stripeAccount.liveModeEnabled) || (mode == "test" && stripeAccount.testModeEnabled)) {
                 Some(CurrentStripeAccount(stripeAccount, mode == "live"))
               } else {
                 None
@@ -199,13 +235,13 @@ abstract class BaseController(cc: ControllerComponents)(implicit ec: ExecutionCo
           }
         case _ => Future(None)
       }
-      firstAccountingPeriod <- currentStripeAccountOpt match {
-        case Some(currentStripeAccount) =>
-          cc.journalEntryService.getFirstAccountingPeriod(currentStripeAccount.stripeAccount.id, currentStripeAccount.liveMode)
-        case None => Future(None)
+      firstAccountingPeriod <- (customerOpt, currentStripeAccountOpt) match {
+        case (Some(customer), Some(currentStripeAccount)) =>
+          customer.journalEntryService.getFirstAccountingPeriod(currentStripeAccount.stripeAccount.id, currentStripeAccount.liveMode)
+        case _ => Future(None)
       }
     } yield {
-      framework.Request(userOpt, currentStripeAccountOpt, currencyOpt, firstAccountingPeriod, baseReq, cc.config)
+      framework.Request(userOpt, organizationOpt, customerOpt, currentStripeAccountOpt, currencyOpt, firstAccountingPeriod, baseReq, cc.config)
     }
   }
 }

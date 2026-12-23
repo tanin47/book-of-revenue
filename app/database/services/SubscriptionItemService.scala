@@ -1,9 +1,9 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.*
 import framework.{BaseDbService, Instant, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 import services.ExchangeRate
 
 import javax.inject.{Inject, Singleton}
@@ -27,7 +27,7 @@ object SubscriptionItemService {
 
 @Singleton
 class SubscriptionItemService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   priceService: PriceService,
   meterEventSummaryService: MeterEventSummaryService,

@@ -1,8 +1,8 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.stripe.{StripePriceTier, StripePriceTierTable}
 import framework.{BaseDbService, Instant, PlayConfig}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -21,7 +21,7 @@ object PriceTierService {
 
 @Singleton
 class PriceTierService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

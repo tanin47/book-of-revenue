@@ -1,38 +1,35 @@
 package background
 
+import customer.CustomerServices
 import database.models.stripe.StripeImporterJob
 import database.services.*
 import framework.Helpers.await
 import framework.PlayConfig
-import org.jobrunr.jobs.lambdas.JobRequest
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsObject, Json}
-import play.api.{Environment, Logger, Mode, Play}
+import play.api.Logger
 import services.StripeService
 
 import java.util.concurrent.Executors
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, ExecutionContextExecutor, Future}
 
-case class StripeImporterRequest() extends JobRequest {
-  def getJobRequestHandler(): Class[StripeImporter] = classOf[StripeImporter]
+case class StripeImporterRequest(var organizationId: String = "") extends CustomerJobRequest {
+  def this() = this("")
+
+  def runWith(services: CustomerServices): Unit = services.get[StripeImporter].run(this)
 }
 
 
 object StripeImporter {
   def main(args: Array[String]): Unit = {
-    val app = GuiceApplicationBuilder(Environment.simple(mode = Mode.Dev)).build()
-
-    Play.start(app)
-    val handler = app.injector.instanceOf[StripeImporter]
-    handler.run(StripeImporterRequest())
+    CustomerJobRunner.runForDev(StripeImporterRequest())
   }
 }
 
 @Singleton
 class StripeImporter @Inject() (
   val stripeService: StripeService,
-  val stripeAccountService: StripeAccountService,
+  val stripeCredentialService: StripeCredentialService,
   val rawStripeObjectService: RawStripeObjectService,
   val stripeImporterJobService: StripeImporterJobService,
   val stripeImporterJobCursorService: StripeImporterJobCursorService,
@@ -43,11 +40,8 @@ class StripeImporter @Inject() (
   private val logger = Logger(getClass)
 
   def run2(req: StripeImporterRequest): Unit = {
-    val accounts = await(stripeAccountService.getAll())
-
-    accounts.foreach { account =>
-      account.liveModeApiKey.foreach { apiKey => importData(account.id, apiKey, liveMode = true) }
-      account.testModeApiKey.foreach { apiKey => importData(account.id, apiKey, liveMode = false) }
+    await(stripeCredentialService.getAllAccess()).foreach { access =>
+      importData(access.stripeAccountId, access.apiKey, liveMode = access.liveMode)
     }
   }
 

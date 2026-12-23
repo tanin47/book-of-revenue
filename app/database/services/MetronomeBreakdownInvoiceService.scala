@@ -1,19 +1,19 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.metronome.{
   MetronomeBreakdownInvoice,
   MetronomeBreakdownInvoiceTable,
   RichMetronomeBreakdownInvoice
 }
 import framework.{BaseDbService, Instant}
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class MetronomeBreakdownInvoiceService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   metronomeBreakdownLineItemService: MetronomeBreakdownLineItemService,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

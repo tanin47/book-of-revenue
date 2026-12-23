@@ -53,30 +53,6 @@ class StripeAccountRecord extends UpdatableRecordImpl[StripeAccountRecord](Strip
    */
   def getDefaultCurrency: String = get(2).asInstanceOf[String]
 
-  /**
-   * Setter for <code>stripe.account.live_mode_api_key</code>.
-   */
-  def setLiveModeApiKey(value: String): Unit = {
-    set(3, value)
-  }
-
-  /**
-   * Getter for <code>stripe.account.live_mode_api_key</code>.
-   */
-  def getLiveModeApiKey: String = get(3).asInstanceOf[String]
-
-  /**
-   * Setter for <code>stripe.account.test_mode_api_key</code>.
-   */
-  def setTestModeApiKey(value: String): Unit = {
-    set(4, value)
-  }
-
-  /**
-   * Getter for <code>stripe.account.test_mode_api_key</code>.
-   */
-  def getTestModeApiKey: String = get(4).asInstanceOf[String]
-
   // -------------------------------------------------------------------------
   // Primary key information
   // -------------------------------------------------------------------------
@@ -86,14 +62,12 @@ class StripeAccountRecord extends UpdatableRecordImpl[StripeAccountRecord](Strip
   /**
    * Create a detached, initialised StripeAccountRecord
    */
-  def this(id : String, name : String, defaultCurrency : String, liveModeApiKey : String, testModeApiKey : String) = {
+  def this(id : String, name : String, defaultCurrency : String) = {
     this()
 
     this.setId(id)
     this.setName(name)
     this.setDefaultCurrency(defaultCurrency)
-    this.setLiveModeApiKey(liveModeApiKey)
-    this.setTestModeApiKey(testModeApiKey)
     resetTouchedOnNotNull()
   }
 }

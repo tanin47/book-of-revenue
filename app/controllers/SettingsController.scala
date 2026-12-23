@@ -1,15 +1,16 @@
 package controllers
 
-import database.services.{JournalEntryService, StripeAccountService, UserService}
+import customer.{CustomerRouter, CustomerServices}
+import database.services.{StripeAccountOwnerService, UserService}
 import framework.Helpers.{makeValidationException, queueBootstrapJobs}
 import framework.*
 import givers.form.{Form, ValidationException}
 import givers.form.Mappings.{boolean, text}
 import org.jobrunr.scheduling.JobRequestScheduler
-import play.api.libs.json.{JsObject, JsValue, Json}
+import play.api.libs.json.{JsNull, JsValue, Json}
 import play.api.mvc.AnyContent
 import services.MetronomeDataExportPostgresUserService.METRONOME_DATA_EXPORT_SCHEMA_NAME
-import services.{MetronomeDataExportPostgresUserService, StripeService}
+import services.{MetronomeDataExportPostgresUserService, StripeApiKeyVerifier, StripeService}
 
 import java.net.URI
 import javax.inject.*
@@ -45,9 +46,9 @@ object SettingsController {
 class SettingsController @Inject() (
   userService: UserService,
   stripeService: StripeService,
-  stripeAccountService: StripeAccountService,
-  journalEntryService: JournalEntryService,
-  metronomePostgresUserService: MetronomeDataExportPostgresUserService,
+  customerRouter: CustomerRouter,
+  stripeAccountOwnerService: StripeAccountOwnerService,
+  stripeApiKeyVerifier: StripeApiKeyVerifier,
   jobScheduler: JobRequestScheduler,
   config: PlayConfig,
   cc: ControllerComponents
@@ -58,9 +59,11 @@ class SettingsController @Inject() (
     Future(Ok(views.html.dashboard.settings()))
   }
 
+  private def supportsMetronome(customer: CustomerServices): Boolean = customer.eq(customerRouter.getDefault())
+
   def loadStripeAccounts(): play.api.mvc.Action[JsValue] = authenticatedNoStripeAccount(parse.json) { implicit req =>
     for {
-      stripeAccounts <- stripeAccountService.getAll()
+      stripeAccounts <- req.customer.stripeAccountService.getAll()
     } yield {
       Ok(Json.obj(
         "stripeAccounts" -> stripeAccounts.map(_.toJson())
@@ -69,8 +72,10 @@ class SettingsController @Inject() (
   }
 
   def loadMetronomeDataExportDetail(): play.api.mvc.Action[JsValue] = authenticatedNoStripeAccount(parse.json) { implicit req =>
-    for {
-      detail <- metronomePostgresUserService.getMetronomeDataExportDetail()
+    if (!supportsMetronome(req.customer)) {
+      Future(Ok(Json.obj("metronomeDataExportDetail" -> JsNull)))
+    } else for {
+      detail <- req.customer.metronomeDataExportPostgresUserService.getMetronomeDataExportDetail()
     } yield {
       Ok(Json.obj(
         "metronomeDataExportDetail" -> detail.toJson()
@@ -83,8 +88,12 @@ class SettingsController @Inject() (
       throw makeValidationException("validation.generateNewMetronomeDataExportPassword.error.forbiddenInDemoMode")
     }
 
+    if (!supportsMetronome(req.customer)) {
+      throw new NotFoundException
+    }
+
     for {
-      newPassword <- metronomePostgresUserService.resetPassword()
+      newPassword <- req.customer.metronomeDataExportPostgresUserService.resetPassword()
     } yield {
       Ok(Json.obj("newPassword" -> newPassword))
     }
@@ -94,9 +103,20 @@ class SettingsController @Inject() (
     val data = ADD_NEW_API_KEY_FORM.bindFromRequest().get
 
     for {
-      stripeAccount <- stripeAccountService.addApiKey(data.apiKey)
+      verified <- stripeApiKeyVerifier.verify(data.apiKey)
+      _ <- stripeAccountOwnerService.claim(verified.stripeAccountId, req.organization.id).recover {
+        case StripeAccountOwnerService.OwnedByAnotherOrganizationException =>
+          throw makeValidationException("validation.addNewApiKey.apiKey.error.ownedByAnotherOrganization")
+      }
+      stripeAccount <- req.customer.stripeAccountService.upsert(
+        id = verified.stripeAccountId,
+        name = verified.name,
+        defaultCurrency = verified.defaultCurrency,
+        isLivemode = verified.liveMode,
+        apiKey = verified.apiKey
+      )
     } yield {
-      queueBootstrapJobs(jobScheduler)
+      queueBootstrapJobs(jobScheduler, req.organization.id)
       Ok(Json.obj(
         "stripeAccount" -> stripeAccount.toJson(),
       ))
@@ -107,14 +127,19 @@ class SettingsController @Inject() (
     val data = REMOVE_API_KEY_FORM.bindFromRequest().get
 
     for {
-      _ <- stripeAccountService.removeApiKey(data.stripeAccountId, data.liveMode)
+      hasCredential <- req.customer.stripeAccountService.removeCredential(data.stripeAccountId, data.liveMode)
+      _ <- if (hasCredential) {
+        Future.successful(())
+      } else {
+        stripeAccountOwnerService.release(data.stripeAccountId, req.organization.id)
+      }
     } yield {
       Ok(Json.obj())
     }
   }
 
   def loadCurrencies(): play.api.mvc.Action[AnyContent] = authenticated() { implicit req =>
-    journalEntryService.getAllCurrencies(req.stripeAccountId, req.liveMode).map { currencies =>
+    req.customer.journalEntryService.getAllCurrencies(req.stripeAccountId, req.liveMode).map { currencies =>
       Ok(Json.obj("currencies" -> (currencies ++ Seq(req.currentStripeAccount.stripeAccount.defaultCurrency)).sorted))
     }
   }

@@ -8,6 +8,7 @@ import jooq.generated.stripe.tables.StripeAccount
 import jooq.generated.stripe.tables.StripeBalanceTransaction
 import jooq.generated.stripe.tables.StripeCharge
 import jooq.generated.stripe.tables.StripeCoupon
+import jooq.generated.stripe.tables.StripeCredential
 import jooq.generated.stripe.tables.StripeCreditBalanceTransaction
 import jooq.generated.stripe.tables.StripeCreditGrant
 import jooq.generated.stripe.tables.StripeCreditNote
@@ -65,6 +66,11 @@ object Tables {
    * The table <code>stripe.coupon</code>.
    */
   def STRIPE_COUPON = StripeCoupon.STRIPE_COUPON
+
+  /**
+   * The table <code>stripe.credential</code>.
+   */
+  def STRIPE_CREDENTIAL = StripeCredential.STRIPE_CREDENTIAL
 
   /**
    * The table <code>stripe.credit_balance_transaction</code>.

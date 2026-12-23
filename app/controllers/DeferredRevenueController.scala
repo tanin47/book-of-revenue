@@ -51,8 +51,6 @@ object DeferredRevenueController {
 
 @Singleton
 class DeferredRevenueController @Inject() (
-  accountChangeByEventService: AccountChangeByEventService,
-  exportedFileService: ExportedFileService,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext) extends BaseController(cc) {
   import DeferredRevenueController.*
@@ -65,8 +63,8 @@ class DeferredRevenueController @Inject() (
     val data = LOAD_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- accountChangeByEventService.count(req.stripeAccountId, req.liveMode, data.params)
-      result <- accountChangeByEventService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.accountChangeByEventService.count(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.accountChangeByEventService.get(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -87,8 +85,8 @@ class DeferredRevenueController @Inject() (
     val data = LOAD_FORM.bindFromRequest().get
 
     for {
-      tmpFile <- accountChangeByEventService.exportToCsv(req.stripeAccountId, req.liveMode, data.params)
-      exportedFile <- exportedFileService.create(req.stripeAccountId, req.liveMode, "deferred-revenue-change", tmpFile)
+      tmpFile <- req.customer.accountChangeByEventService.exportToCsv(req.stripeAccountId, req.liveMode, data.params)
+      exportedFile <- req.customer.exportedFileService.create(req.stripeAccountId, req.liveMode, "deferred-revenue-change", tmpFile)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }

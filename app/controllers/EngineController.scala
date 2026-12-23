@@ -16,9 +16,6 @@ import scala.jdk.CollectionConverters.ListHasAsScala
 
 @Singleton
 class EngineController @Inject() (
-  rawStripeObjectService: RawStripeObjectService,
-  transactionService: TransactionService,
-  trackedExceptionService: TrackedExceptionService,
   storageProvider: StorageProvider,
   config: PlayConfig,
   cc: ControllerComponents,
@@ -30,45 +27,47 @@ class EngineController @Inject() (
   }
 
   def run(): Action[JsValue] = authenticated(parse.json) { implicit req =>
-    Helpers.queueBootstrapJobs(jobScheduler)
+    Helpers.queueBootstrapJobs(jobScheduler, req.organization.id)
     Future(Ok(Json.obj()))
   }
 
   def load(): Action[JsValue] = authenticated(parse.json) { implicit req =>
     for {
-      importerStats <- rawStripeObjectService.getStats(req.stripeAccountId, req.liveMode, onlyProcessed = false)
-      transformerStats <- rawStripeObjectService.getStats(req.stripeAccountId, req.liveMode, onlyProcessed = true)
-      transactionStats <- transactionService.getStats(req.stripeAccountId, req.liveMode)
-      recentTransactions <- transactionService.getAllListable(req.stripeAccountId, req.liveMode, 0, 5)
-      recentExceptions <- trackedExceptionService.getAll(5)
+      importerStats <- req.customer.rawStripeObjectService.getStats(req.stripeAccountId, req.liveMode, onlyProcessed = false)
+      transformerStats <- req.customer.rawStripeObjectService.getStats(req.stripeAccountId, req.liveMode, onlyProcessed = true)
+      transactionStats <- req.customer.transactionService.getStats(req.stripeAccountId, req.liveMode)
+      recentTransactions <- req.customer.transactionService.getAllListable(req.stripeAccountId, req.liveMode, 0, 5)
+      recentExceptions <- req.customer.trackedExceptionService.getAll(5)
     } yield {
-      val jobClassNames = storageProvider
+      val runningRequests = storageProvider
         .getJobList(StateName.PROCESSING, Paging.AmountBasedList.ascOnCreatedAt(100))
         .asScala
-        .map(_.getJobDetails.getClassName)
-        .toSet
+        .flatMap(_.getJobDetails.getJobParameters.asScala)
+        .map(_.getObject)
+        .collect { case request: CustomerJobRequest if request.organizationIdOpt.forall(_ == req.organization.id) => request.getClass }
+        .toSet[Class[?]]
       Ok(Json.obj(
         "stages" -> Json.obj(
           "importer" -> Json.obj(
             "count" -> importerStats.count,
             "latestUpdatedAt" -> importerStats.maxUpdatedAt.map(_.toEpochMilli),
             "isRunning" -> (
-              jobClassNames.contains(classOf[StripeImporter].getCanonicalName) ||
-                jobClassNames.contains(classOf[StripeEventImporter].getCanonicalName)
+              runningRequests.contains(classOf[StripeImporterRequest]) ||
+                runningRequests.contains(classOf[StripeEventImporterRequest])
             ),
           ),
           "transformer" -> Json.obj(
             "count" -> transformerStats.count,
             "latestUpdatedAt" -> transformerStats.maxUpdatedAt.map(_.toEpochMilli),
             "isRunning" -> (
-              jobClassNames.contains(classOf[StripeNormalizer].getCanonicalName) ||
-                jobClassNames.contains(classOf[StripeMeterEventSummaryImporter].getCanonicalName)
+              runningRequests.contains(classOf[StripeNormalizerRequest]) ||
+                runningRequests.contains(classOf[StripeMeterEventSummaryImporterRequest])
             )
           ),
           "processor" -> Json.obj(
             "count" -> transactionStats.count,
             "latestUpdatedAt" -> transactionStats.maxUpdatedAt.map(_.toEpochMilli),
-            "isRunning" -> jobClassNames.contains(classOf[ProcessTransactionWorker].getCanonicalName),
+            "isRunning" -> runningRequests.contains(classOf[ProcessTransactionWorkerRequest]),
           )
         ),
         "recentTransactions" -> recentTransactions.map(_.toJson()),

@@ -5,8 +5,6 @@ package jooq.generated.public
 
 
 import jooq.generated.public.tables.ExportedFile
-import jooq.generated.public.tables.File
-import jooq.generated.public.tables.Http01ChallengeEntry
 import jooq.generated.public.tables.JobrunrBackgroundjobservers
 import jooq.generated.public.tables.JobrunrJobs
 import jooq.generated.public.tables.JobrunrJobsStats
@@ -16,9 +14,10 @@ import jooq.generated.public.tables.JobrunrRecurringJobs
 import jooq.generated.public.tables.JournalEntry
 import jooq.generated.public.tables.PlayEvolutions
 import jooq.generated.public.tables.PlayEvolutionsLock
+import jooq.generated.public.tables.PlayEvolutionsMain
+import jooq.generated.public.tables.PlayEvolutionsMainLock
 import jooq.generated.public.tables.TrackedException
 import jooq.generated.public.tables.Transaction
-import jooq.generated.public.tables.User
 
 
 /**
@@ -30,16 +29,6 @@ object Tables {
    * The table <code>public.exported_file</code>.
    */
   def EXPORTED_FILE = ExportedFile.EXPORTED_FILE
-
-  /**
-   * The table <code>public.file</code>.
-   */
-  def FILE = File.FILE
-
-  /**
-   * The table <code>public.http01_challenge_entry</code>.
-   */
-  def HTTP01_CHALLENGE_ENTRY = Http01ChallengeEntry.HTTP01_CHALLENGE_ENTRY
 
   /**
    * The table <code>public.jobrunr_backgroundjobservers</code>.
@@ -87,6 +76,16 @@ object Tables {
   def PLAY_EVOLUTIONS_LOCK = PlayEvolutionsLock.PLAY_EVOLUTIONS_LOCK
 
   /**
+   * The table <code>public.play_evolutions_main</code>.
+   */
+  def PLAY_EVOLUTIONS_MAIN = PlayEvolutionsMain.PLAY_EVOLUTIONS_MAIN
+
+  /**
+   * The table <code>public.play_evolutions_main_lock</code>.
+   */
+  def PLAY_EVOLUTIONS_MAIN_LOCK = PlayEvolutionsMainLock.PLAY_EVOLUTIONS_MAIN_LOCK
+
+  /**
    * The table <code>public.tracked_exception</code>.
    */
   def TRACKED_EXCEPTION = TrackedException.TRACKED_EXCEPTION
@@ -95,9 +94,4 @@ object Tables {
    * The table <code>public.transaction</code>.
    */
   def TRANSACTION = Transaction.TRANSACTION
-
-  /**
-   * The table <code>public.user</code>.
-   */
-  def USER = User.USER
 }

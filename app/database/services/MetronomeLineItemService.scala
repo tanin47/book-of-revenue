@@ -1,11 +1,11 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.metronome.{MetronomeLineItem, MetronomeLineItemTable}
 import framework.BaseDbService
 import jooq.generated.metronome.Tables.METRONOME_LINE_ITEM
 import org.jooq.CommonTableExpression
 import org.jooq.impl.DSL.*
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -24,7 +24,7 @@ object MetronomeLineItemService {
 
 @Singleton
 class MetronomeLineItemService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 
   import framework.PostgresProfile.api.*

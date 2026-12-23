@@ -501,5 +501,5 @@ export interface MetronomeDataExportDetail {
   port: number
   databaseName: string
   schemaName: string
-  username: string
+  username: string | null
 }

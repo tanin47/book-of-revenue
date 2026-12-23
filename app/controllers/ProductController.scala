@@ -74,9 +74,6 @@ object ProductController {
 
 @Singleton
 class ProductController @Inject() (
-  netRevenueService: NetRevenueService,
-  contractualLiabilityService: ContractualLiabilityService,
-  exportedFileService: ExportedFileService,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext) extends BaseController(cc) {
   import ProductController.*
@@ -89,8 +86,8 @@ class ProductController @Inject() (
     val data = LOAD_NET_REVENUE_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- netRevenueService.countRevenueByMonth(req.stripeAccountId, req.liveMode, data.params)
-      result <- netRevenueService.getRevenueByMonth(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.netRevenueService.countRevenueByMonth(req.stripeAccountId, req.liveMode, data.params)
+      result <- req.customer.netRevenueService.getRevenueByMonth(req.stripeAccountId, req.liveMode, data.params, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -111,8 +108,8 @@ class ProductController @Inject() (
     val data = LOAD_NET_REVENUE_FORM.bindFromRequest().get
 
     for {
-      tmpFile <- netRevenueService.exportRevenueByMonthToCsv(req.stripeAccountId, req.liveMode, data.params)
-      exportedFile <- exportedFileService.create(req.stripeAccountId, req.liveMode, "customer-net-revenue", tmpFile)
+      tmpFile <- req.customer.netRevenueService.exportRevenueByMonthToCsv(req.stripeAccountId, req.liveMode, data.params)
+      exportedFile <- req.customer.exportedFileService.create(req.stripeAccountId, req.liveMode, "customer-net-revenue", tmpFile)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }
@@ -132,8 +129,8 @@ class ProductController @Inject() (
     val data = LOAD_CONTRACTUAL_LIABILITY_FORM.bindFromRequest().get
 
     for {
-      totalNumberOfRows <- contractualLiabilityService.countEndingBalanceByMonth(req.stripeAccountId, req.liveMode, data.params, accounts)
-      result <- contractualLiabilityService.getEndingBalanceByMonth(req.stripeAccountId, req.liveMode, data.params, accounts, data.offset.getOrElse(0), 200)
+      totalNumberOfRows <- req.customer.contractualLiabilityService.countEndingBalanceByMonth(req.stripeAccountId, req.liveMode, data.params, accounts)
+      result <- req.customer.contractualLiabilityService.getEndingBalanceByMonth(req.stripeAccountId, req.liveMode, data.params, accounts, data.offset.getOrElse(0), 200)
     } yield {
       Ok(Json.obj(
         "totalNumberOfRows" -> totalNumberOfRows,
@@ -155,8 +152,8 @@ class ProductController @Inject() (
     val data = LOAD_CONTRACTUAL_LIABILITY_FORM.bindFromRequest().get
 
     for {
-      tmpFile <- contractualLiabilityService.exportEndingBalanceByMonthToCsv(req.stripeAccountId, req.liveMode, data.params, accounts)
-      exportedFile <- exportedFileService.create(req.stripeAccountId, req.liveMode, s"customer-$partFileName", tmpFile)
+      tmpFile <- req.customer.contractualLiabilityService.exportEndingBalanceByMonthToCsv(req.stripeAccountId, req.liveMode, data.params, accounts)
+      exportedFile <- req.customer.exportedFileService.create(req.stripeAccountId, req.liveMode, s"customer-$partFileName", tmpFile)
     } yield {
       Ok(Json.obj("url" -> routes.ExportedFileController.download(exportedFile.id).url))
     }

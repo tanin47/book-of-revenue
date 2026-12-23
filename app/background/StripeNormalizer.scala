@@ -1,28 +1,25 @@
 package background
 
+import customer.CustomerServices
 import database.services.*
 import framework.Helpers.await
 import framework.Instant
-import org.jobrunr.jobs.lambdas.JobRequest
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsLookupResult, JsObject, Json}
-import play.api.{Environment, Logger, Mode, Play}
+import play.api.Logger
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
-case class StripeNormalizerRequest() extends JobRequest {
-  def getJobRequestHandler(): Class[StripeNormalizer] = classOf[StripeNormalizer]
+case class StripeNormalizerRequest(var organizationId: String = "") extends CustomerJobRequest {
+  def this() = this("")
+
+  def runWith(services: CustomerServices): Unit = services.get[StripeNormalizer].run(this)
 }
 
 
 object StripeNormalizer {
   def main(args: Array[String]): Unit = {
-    val app = GuiceApplicationBuilder(Environment.simple(mode = Mode.Dev)).build()
-
-    Play.start(app)
-    val handler = app.injector.instanceOf[StripeNormalizer]
-    handler.run(StripeNormalizerRequest())
+    CustomerJobRunner.runForDev(StripeNormalizerRequest())
   }
 }
 

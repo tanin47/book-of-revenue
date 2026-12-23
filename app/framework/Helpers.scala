@@ -16,13 +16,13 @@ import scala.reflect.{ClassTag, classTag}
 import scala.util.{Failure, Success, Try}
 
 object Helpers {
-  def queueBootstrapJobs(jobScheduler: JobRequestScheduler): Unit = {
-    jobScheduler.enqueue(StripeImporterRequest())
-    jobScheduler.enqueue(StripeEventImporterRequest())
-    jobScheduler.enqueue(StripeNormalizerRequest())
-    jobScheduler.enqueue(StripeMeterEventSummaryImporterRequest())
-    jobScheduler.enqueue(StripeNormalizerRequest())
-    jobScheduler.enqueue(ProcessTransactionWorkerRequest())
+  def queueBootstrapJobs(jobScheduler: JobRequestScheduler, organizationId: String): Unit = {
+    jobScheduler.enqueue(StripeImporterRequest(organizationId))
+    jobScheduler.enqueue(StripeEventImporterRequest(organizationId))
+    jobScheduler.enqueue(StripeNormalizerRequest(organizationId))
+    jobScheduler.enqueue(StripeMeterEventSummaryImporterRequest(organizationId))
+    jobScheduler.enqueue(StripeNormalizerRequest(organizationId))
+    jobScheduler.enqueue(ProcessTransactionWorkerRequest(organizationId))
   }
 
   def makeValidationException(key: String, args: String*): ValidationException = {

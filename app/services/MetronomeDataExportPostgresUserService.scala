@@ -1,8 +1,8 @@
 package services
 
+import customer.CustomerDatabaseConfigProvider
 import framework.{Jsonable, PlayConfig}
-import play.api.Application
-import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
+import play.api.db.slick.HasDatabaseConfigProvider
 import play.api.libs.json.{JsObject, Json}
 import slick.jdbc.JdbcProfile
 
@@ -45,8 +45,7 @@ object MetronomeDataExportPostgresUserService {
 }
 
 class MetronomeDataExportPostgresUserService @Inject()(
-  val dbConfigProvider: DatabaseConfigProvider,
-  app: Application,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig
 )(implicit ec: ExecutionContext) extends HasDatabaseConfigProvider[JdbcProfile] {
   import MetronomeDataExportPostgresUserService.*
@@ -68,7 +67,7 @@ class MetronomeDataExportPostgresUserService @Inject()(
   }
 
   def getMetronomeUsername(): String = {
-    s"${METRONOME_DATA_EXPORT_USERNAME_BASE}_${app.mode.toString.toLowerCase}"
+    s"${METRONOME_DATA_EXPORT_USERNAME_BASE}_${config.env.mode.toString.toLowerCase}"
   }
 
   def getMetronomeUser(): Future[String] = {

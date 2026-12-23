@@ -1,6 +1,8 @@
 package base
 
 import ch.qos.logback.classic.Level
+import customer.{CustomerRouter, CustomerServices}
+import database.models.main.{Organization, User}
 import database.models.*
 import database.models.metronome.*
 import database.models.stripe.*
@@ -38,6 +40,7 @@ object Base {
 
   lazy val appConfig: Map[String, Any] = Map(
     "slick.dbs.default.db.properties.url" -> "postgres://bor_dev_user:dev@localhost:5432/bor_test",
+    "slick.dbs.main.db.properties.url" -> "postgres://bor_dev_user:dev@localhost:5432/bor_test",
     "play.evolutions.enabled" -> false,
     "app.baseUrl" -> s"http://localhost:$PORT"
   )
@@ -59,21 +62,27 @@ class Base extends AnyFunSpec with BeforeAndAfter with BeforeAndAfterAll with Be
   lazy val stripeTestApikey: String = config.getOptString("stripe.testModeApiKeyForTest").getOrElse(sys.env("STRIPE_TEST_API_KEY"))
   lazy val ws: FakeOrRealWSClient = app.injector.instanceOf[FakeOrRealWSClient]
 
-  lazy val userService: UserService = app.injector.instanceOf[UserService]
-  lazy val stripeAccountService: StripeAccountService = app.injector.instanceOf[StripeAccountService]
+  lazy val customerRouter: CustomerRouter = app.injector.instanceOf[CustomerRouter]
+  lazy val customerServices: CustomerServices = customerRouter.getDefault()
 
-  lazy val rawStripeObjectService: RawStripeObjectService = app.injector.instanceOf[RawStripeObjectService]
-  lazy val invoiceService: InvoiceService = app.injector.instanceOf[InvoiceService]
-  lazy val invoiceLineItemService: InvoiceLineItemService = app.injector.instanceOf[InvoiceLineItemService]
-  lazy val invoicePaymentService: InvoicePaymentService = app.injector.instanceOf[InvoicePaymentService]
-  lazy val customerBalanceTransactionService: CustomerBalanceTransactionService = app.injector.instanceOf[CustomerBalanceTransactionService]
-  lazy val paymentIntentService: PaymentIntentService = app.injector.instanceOf[PaymentIntentService]
+  lazy val organizationService: OrganizationService = app.injector.instanceOf[OrganizationService]
+  lazy val customerDatabaseService: CustomerDatabaseService = app.injector.instanceOf[CustomerDatabaseService]
+  lazy val stripeAccountOwnerService: StripeAccountOwnerService = app.injector.instanceOf[StripeAccountOwnerService]
+  lazy val userService: UserService = app.injector.instanceOf[UserService]
+  lazy val stripeAccountService: StripeAccountService = customerServices.get[StripeAccountService]
+
+  lazy val rawStripeObjectService: RawStripeObjectService = customerServices.get[RawStripeObjectService]
+  lazy val invoiceService: InvoiceService = customerServices.get[InvoiceService]
+  lazy val invoiceLineItemService: InvoiceLineItemService = customerServices.get[InvoiceLineItemService]
+  lazy val invoicePaymentService: InvoicePaymentService = customerServices.get[InvoicePaymentService]
+  lazy val customerBalanceTransactionService: CustomerBalanceTransactionService = customerServices.get[CustomerBalanceTransactionService]
+  lazy val paymentIntentService: PaymentIntentService = customerServices.get[PaymentIntentService]
   lazy val fileService: FileService = app.injector.instanceOf[FileService]
 
-  lazy val transactionService: TransactionService = app.injector.instanceOf[TransactionService]
-  lazy val metronomeDraftInvoiceService: MetronomeDraftInvoiceService = app.injector.instanceOf[MetronomeDraftInvoiceService]
-  lazy val metronomeInvoiceService: MetronomeInvoiceService = app.injector.instanceOf[MetronomeInvoiceService]
-  lazy val metronomeDataExportPostgresUserService: MetronomeDataExportPostgresUserService = app.injector.instanceOf[MetronomeDataExportPostgresUserService]
+  lazy val transactionService: TransactionService = customerServices.get[TransactionService]
+  lazy val metronomeDraftInvoiceService: MetronomeDraftInvoiceService = customerServices.get[MetronomeDraftInvoiceService]
+  lazy val metronomeInvoiceService: MetronomeInvoiceService = customerServices.get[MetronomeInvoiceService]
+  lazy val metronomeDataExportPostgresUserService: MetronomeDataExportPostgresUserService = customerServices.get[MetronomeDataExportPostgresUserService]
 
   var idRunner: Int = 0
   var stripeAccount: StripeAccount = scala.compiletime.uninitialized
@@ -118,6 +127,7 @@ class Base extends AnyFunSpec with BeforeAndAfter with BeforeAndAfterAll with Be
         sqlu"DROP USER IF EXISTS #${metronomeDataExportPostgresUserService.getMetronomeUsername()};"
       })
 
+      app.injector.instanceOf[EvolutionsApi].applyFor("main", metaTable = "play_evolutions_main")
       app.injector.instanceOf[EvolutionsApi].applyFor("default")
 
 
@@ -172,11 +182,30 @@ class Base extends AnyFunSpec with BeforeAndAfter with BeforeAndAfterAll with Be
     email: String = s"test${genId()}@random.email",
     password: String = "pass"
   ): User = {
+    await(customerDatabaseService.getAllOrganizationIds()).headOption match {
+      case Some(organizationId) =>
+        val user = await(userService.create(UserService.CreateData(username = email, password = password)))
+        await(organizationService.addMember(organizationId, user.id))
+        user
+      case None => makeOrganization(username = email, password = password)._2
+    }
+  }
+
+  def makeOrganization(
+    name: String = s"Organization ${genId()}",
+    username: String = s"test${genId()}@random.email",
+    password: String = "pass",
+    databaseName: Option[String] = None
+  ): (Organization, User) = {
     await(
-      userService.create(
-        UserService.CreateData(
-          username = email,
-          password = password
+      organizationService.createWithOwner(
+        OrganizationService.CreateData(
+          name = name,
+          username = username,
+          password = password,
+          databaseServerId = None,
+          databaseName = databaseName,
+          stripeAccountId = None
         )
       )
     )

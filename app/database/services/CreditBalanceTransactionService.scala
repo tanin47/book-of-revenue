@@ -1,5 +1,6 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.Transaction
 import database.models.stripe.{
   RichStripeCreditBalanceTransaction,
@@ -8,7 +9,6 @@ import database.models.stripe.{
 }
 import framework.{BaseDbService, Instant, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -38,7 +38,7 @@ object CreditBalanceTransactionService {
 
 @Singleton
 class CreditBalanceTransactionService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
   creditGrantService: CreditGrantService,
 )(implicit ec: ExecutionContext) extends BaseDbService {

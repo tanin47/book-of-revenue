@@ -1,10 +1,10 @@
 package database.services
 
+import customer.CustomerDatabaseConfigProvider
 import database.models.Transaction
 import database.models.stripe.{StripeCustomerBalanceTransaction, StripeCustomerBalanceTransactionTable}
 import framework.{BaseDbService, Instant, PlayConfig}
 import org.postgresql.util.PSQLException
-import play.api.db.slick.DatabaseConfigProvider
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -29,7 +29,7 @@ object CustomerBalanceTransactionService {
 
 @Singleton
 class CustomerBalanceTransactionService @Inject() (
-  val dbConfigProvider: DatabaseConfigProvider,
+  val dbConfigProvider: CustomerDatabaseConfigProvider,
   config: PlayConfig,
 )(implicit ec: ExecutionContext) extends BaseDbService {
 

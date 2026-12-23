@@ -1,16 +1,17 @@
 package controllers
 
 import database.services.UserService.UsernameAlreadyExistingException
-import database.services.{JournalEntryService, StripeAccountService, UserService}
+import customer.CustomerRouter
+import database.services.{OrganizationService, StripeAccountOwnerService, UserService}
 import framework.*
-import framework.Helpers.makeValidationException
+import framework.Helpers.{makeValidationException, queueBootstrapJobs}
 import givers.form.Form
 import givers.form.Mappings.text
 import org.jobrunr.scheduling.JobRequestScheduler
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import play.api.libs.json.{JsValue, Json}
 import play.api.mvc.{Action, AnyContent}
-import services.StripeService
+import services.StripeApiKeyVerifier
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
@@ -48,9 +49,9 @@ object AuthController {
 @Singleton
 class AuthController @Inject() (
   userService: UserService,
-  stripeAccountService: StripeAccountService,
-  journalEntryService: JournalEntryService,
-  stripeService: StripeService,
+  organizationService: OrganizationService,
+  customerRouter: CustomerRouter,
+  stripeApiKeyVerifier: StripeApiKeyVerifier,
   jobScheduler: JobRequestScheduler,
   cc: ControllerComponents
 )(implicit ec: ExecutionContext)
@@ -60,7 +61,7 @@ class AuthController @Inject() (
   def login(redirectPath: Option[String]): Action[AnyContent] = async() { implicit req =>
     for {
       users <- userService.getAll()
-      accounts <- stripeAccountService.getAll()
+      accounts <- customerRouter.getDefault().stripeAccountService.getAll()
     } yield {
       if (users.isEmpty && accounts.isEmpty) {
         Redirect(routes.AuthController.register().url)
@@ -77,21 +78,23 @@ class AuthController @Inject() (
       user <- userService
         .getByUsername(data.username)
         .map(_.getOrElse { throw makeValidationException("validation.login.username.error.notExist") })
-      stripeAccounts <- stripeAccountService.getAll()
-    } yield {
-      if (!new BCryptPasswordEncoder().matches(data.password, user.hashedPassword)) {
+      _ = if (user.hashedPassword.isEmpty || !new BCryptPasswordEncoder().matches(data.password, user.hashedPassword.get)) {
         throw makeValidationException("validation.login.password.error.invalid")
       }
+      organization <- organizationService.getByUserId(user.id).map(_.getOrElse { throw new UnauthorizedException })
+      customer <- customerRouter.getByOrganizationId(organization.id).map(_.getOrElse { throw new CustomerDatabaseUnavailableException })
+      stripeAccounts <- customer.stripeAccountService.getAll()
+    } yield {
 
       val result = setLoggedInUser(Ok(Json.obj()), user)
 
-      if (stripeAccounts.size == 1 && (stripeAccounts.head.liveModeApiKey.nonEmpty || stripeAccounts.head.testModeApiKey.nonEmpty)) {
+      if (stripeAccounts.size == 1 && (stripeAccounts.head.liveModeEnabled || stripeAccounts.head.testModeEnabled)) {
         setStripeAccountAndMode(
           result = result,
           stripeAccountId = stripeAccounts.head.id,
-          liveMode = if (stripeAccounts.head.liveModeApiKey.nonEmpty) {
+          liveMode = if (stripeAccounts.head.liveModeEnabled) {
             true
-          } else if (stripeAccounts.head.testModeApiKey.nonEmpty) {
+          } else if (stripeAccounts.head.testModeEnabled) {
             false
           } else {
             throw new RuntimeException("No stripe account api key")
@@ -110,33 +113,49 @@ class AuthController @Inject() (
 
   def doRegister(): Action[JsValue] = async(parse.json) { implicit req =>
     val data = REGISTER_FORM.bindFromRequest().get
+    val customer = customerRouter.getDefault()
 
     for {
       users <- userService.getAll()
-      _ <- stripeAccountService.getAll().map { stripeAccounts =>
+      _ <- customer.stripeAccountService.getAll().map { stripeAccounts =>
         if (stripeAccounts.nonEmpty || users.nonEmpty) {
           throw makeValidationException("validation.register.error.alreadySetup")
         }
         ()
       }
-      stripeAccount <- stripeAccountService.addApiKey(data.stripeApiKey)
-      user <- userService
-        .create(
-          UserService.CreateData(
+      verified <- stripeApiKeyVerifier.verify(data.stripeApiKey)
+      (organization, user) <- organizationService
+        .createWithOwner(
+          OrganizationService.CreateData(
+            name = verified.name,
             username = data.username,
-            password = data.password
+            password = data.password,
+            databaseServerId = None,
+            databaseName = None,
+            stripeAccountId = Some(verified.stripeAccountId)
           )
         )
-        .recover { case UsernameAlreadyExistingException =>
+        .recover {
+        case UsernameAlreadyExistingException =>
           throw makeValidationException("validation.register.username.error.alreadyExists")
+        case StripeAccountOwnerService.OwnedByAnotherOrganizationException =>
+          throw makeValidationException("validation.addNewApiKey.apiKey.error.ownedByAnotherOrganization")
         }
+      stripeAccount <- customer.stripeAccountService.upsert(
+        id = verified.stripeAccountId,
+        name = verified.name,
+        defaultCurrency = verified.defaultCurrency,
+        isLivemode = verified.liveMode,
+        apiKey = verified.apiKey
+      )
     } yield {
+      queueBootstrapJobs(jobScheduler, organization.id)
       setStripeAccountAndMode(
         result = setLoggedInUser(Ok(Json.obj()), user),
         stripeAccountId = stripeAccount.id,
-        liveMode = if (stripeAccount.liveModeApiKey.nonEmpty) {
+        liveMode = if (stripeAccount.liveModeEnabled) {
           true
-        } else if (stripeAccount.testModeApiKey.nonEmpty) {
+        } else if (stripeAccount.testModeEnabled) {
           false
         } else {
           throw new RuntimeException("No stripe account api key")
@@ -155,13 +174,13 @@ class AuthController @Inject() (
 
   def switchStripeAccount(accountId: String, mode: String): Action[AnyContent] = authenticatedNoStripeAccount() { implicit req =>
     for {
-      account <- stripeAccountService.getById(accountId).map(_.get)
-      currencies <- journalEntryService.getAllCurrencies(account.id, mode == "live")
+      account <- req.customer.stripeAccountService.getById(accountId).map(_.get)
+      currencies <- req.customer.journalEntryService.getAllCurrencies(account.id, mode == "live")
     } yield {
       if (mode == "live") {
-        if (account.liveModeApiKey.isEmpty) { throw NotFoundException() }
+        if (!account.liveModeEnabled) { throw NotFoundException() }
       } else if (mode == "test") {
-        if (account.testModeApiKey.isEmpty) { throw NotFoundException() }
+        if (!account.testModeEnabled) { throw NotFoundException() }
       } else {
         throw NotFoundException()
       }
